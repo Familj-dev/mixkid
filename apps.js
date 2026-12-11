@@ -20,5 +20,14 @@ window.APPAR = [
     taggar: ["pussel", "block"],
     ikon: "🧱",
     beskrivning: "Vrid och flytta blocken så att de fyller hela rader."
+  },
+  {
+    namn: "Matteläraren",
+    adress: "larospel/mattelararen/",
+    kategori: "Lärospel",
+    for: ["barn"],
+    taggar: ["matte", "plus", "minus", "gånger", "delat"],
+    ikon: "🧮",
+    beskrivning: "Öva plus, minus, gånger och delat och samla medaljer."
   }
 ];

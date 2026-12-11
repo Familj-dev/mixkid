@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="../../ikon.svg" type="image/svg+xml">
+<title>Matteläraren</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: en smal spelkolumn på rutat räknehäftespapper. Ett tema, valt medvetet. */
+:root{
+  color-scheme: light;
+  --paper:#EEF7F1; --grid:#D3E6DC; --ink:#14363C; --muted:#56757A;
+  --card:#FFFFFF; --line:#C7DDD3;
+  --plus:#FF6B57; --minus:#2E9BE6; --times:#F2AE00; --div:#8A5CF6;
+  --good:#1FA971; --good-bg:#DDF6EA; --mild-bg:#FFF2C4; --mild:#8A5A00;
+  --display:"Fredoka","Trebuchet MS","Arial Rounded MT Bold",sans-serif;
+  --body:"Nunito","Segoe UI",system-ui,sans-serif;
+  --r:20px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  background-color:var(--paper);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  color:var(--ink);font-family:var(--body);font-weight:500;font-size:18px;line-height:1.4;
+  touch-action:manipulation;
+}
+#app{max-width:620px;margin:0 auto;padding:16px 16px 32px;min-height:100%;display:flex;flex-direction:column;gap:16px}
+h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;text-wrap:balance;line-height:1.1}
+h1{font-size:clamp(2.2rem,9vw,3.2rem)}
+h2{font-size:1.7rem}
+h3{font-size:1.15rem;font-weight:600}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:focus-visible,input:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+.muted{color:var(--muted)}
+.center{text-align:center}
+.stack{display:flex;flex-direction:column;gap:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{justify-content:space-between}
+.card{background:var(--card);border:2px solid var(--ink);border-radius:var(--r);padding:16px;box-shadow:0 5px 0 var(--ink)}
+.btn{font-family:var(--display);font-weight:600;font-size:1.1rem;background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:12px 18px;box-shadow:0 4px 0 var(--ink);min-height:52px;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 0 0 var(--ink)}
+.btn.primary{background:var(--good);color:#fff}
+.btn.small{font-size:.95rem;padding:8px 12px;min-height:44px;box-shadow:0 3px 0 var(--ink)}
+.btn.danger{background:#FFE1DC}
+.btn[disabled]{opacity:.45;cursor:default}
+.linkbtn{text-decoration:underline;color:var(--muted);font-weight:700;padding:10px}
+
+/* Start */
+.logo{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.logo span{width:46px;height:46px;border-radius:14px;border:2px solid var(--ink);display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:1.7rem;color:#fff;box-shadow:0 4px 0 var(--ink)}
+.codebox{display:flex;gap:10px;justify-content:center}
+.codebox i{width:54px;height:64px;border:2px solid var(--ink);border-radius:14px;background:var(--card);display:grid;place-items:center;font-family:var(--display);font-style:normal;font-weight:700;font-size:2rem}
+.codebox i.on{background:var(--mild-bg)}
+
+/* Knappsats */
+.keys{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.keys.three{grid-template-columns:repeat(3,1fr);max-width:320px;margin:0 auto;width:100%}
+.key{font-family:var(--display);font-weight:700;font-size:1.8rem;height:60px;border:2px solid var(--ink);border-radius:16px;box-shadow:0 4px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.key:active{transform:translateY(4px);box-shadow:0 0 0 var(--ink)}
+.key.flash{animation:flash .35s}
+.wave .key{animation:pop .4s backwards}
+.key.wide{font-size:1.1rem;background:var(--card)}
+.key.ok{background:var(--good);color:#fff;grid-column:span 3}
+.key.del{grid-column:span 2;background:var(--card)}
+@keyframes flash{0%{filter:brightness(1.6)}40%{filter:brightness(.9)}100%{filter:none}}
+@keyframes pop{0%{transform:scale(.6);opacity:.3}70%{transform:scale(1.08)}100%{transform:none;opacity:1}}
+
+/* Val av räknesätt och nivå */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.tile{border:2px solid var(--ink);border-radius:var(--r);box-shadow:0 6px 0 var(--ink);padding:16px 10px;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .08s,box-shadow .08s}
+.tile:active{transform:translateY(6px);box-shadow:0 0 0 var(--ink)}
+.tile b{font-family:var(--display);font-size:4rem;line-height:1}
+.tile span{font-family:var(--display);font-weight:600;font-size:1.25rem}
+.level{display:flex;align-items:center;gap:14px;text-align:left;background:var(--card);border:2px solid var(--ink);border-radius:var(--r);box-shadow:0 5px 0 var(--ink);padding:14px 16px;width:100%}
+.level:active{transform:translateY(5px);box-shadow:0 0 0 var(--ink)}
+.level .n{font-family:var(--display);font-weight:700;font-size:1.6rem;min-width:92px;color:#fff;border:2px solid var(--ink);border-radius:12px;text-align:center;padding:4px 8px}
+.level strong{font-family:var(--display);font-size:1.3rem;display:block}
+.who{display:flex;align-items:center;gap:10px}
+.avatar{width:52px;height:52px;border-radius:50%;border:2px solid var(--ink);background:var(--card);display:grid;place-items:center;font-size:1.8rem;flex:none}
+.avatars{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.avatars button{aspect-ratio:1;border:2px solid var(--ink);border-radius:16px;background:var(--card);font-size:2rem}
+.avatars button[aria-pressed="true"]{background:var(--mild-bg);box-shadow:0 0 0 4px var(--ink)}
+input.text{font:inherit;font-weight:700;width:100%;padding:12px 14px;border:2px solid var(--ink);border-radius:14px;background:var(--card);color:var(--ink)}
+
+/* Spel */
+.bar{flex:1;height:20px;border:2px solid var(--ink);border-radius:999px;background:var(--card);overflow:hidden;min-width:80px}
+.bar i{display:block;height:100%;background:repeating-linear-gradient(45deg,var(--times),var(--times) 10px,#FFD45E 10px,#FFD45E 20px);border-right:2px solid var(--ink);transition:width .5s cubic-bezier(.3,1.6,.5,1)}
+.barlabel{font-family:var(--display);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.problem{display:flex;justify-content:center;align-items:flex-start;gap:10px 14px;flex-wrap:wrap;font-family:var(--display);font-weight:700;font-size:clamp(2.4rem,11vw,3.6rem);line-height:1;font-variant-numeric:tabular-nums}
+.operand{display:flex;flex-direction:column;align-items:center;gap:8px}
+.answer{min-width:1.6em;padding:0 .2em;height:1.25em;border:3px dashed var(--ink);border-radius:14px;background:var(--mild-bg);display:grid;place-items:center;margin-top:-.1em}
+.answer.right{border-style:solid;background:var(--good-bg);color:var(--good)}
+.answer.shown{border-style:solid}
+.blocks{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;align-items:flex-end;max-width:150px}
+.blocks .h{width:24px;height:24px;border-radius:3px;border:1.5px solid var(--ink);background-image:linear-gradient(rgba(20,54,60,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(20,54,60,.35) 1px,transparent 1px);background-size:6px 6px}
+.blocks .t{width:7px;height:24px;border-radius:2px;border:1.5px solid var(--ink)}
+.blocks .o{width:11px;height:11px;border-radius:50%;border:1.5px solid var(--ink)}
+.words{font-weight:800;font-size:1.05rem;text-align:center}
+.speak{width:52px;height:52px;border-radius:50%;border:2px solid var(--ink);background:var(--card);box-shadow:0 3px 0 var(--ink);display:grid;place-items:center;flex:none}
+.speak svg{width:26px;height:26px}
+.fb{border:2px solid var(--ink);border-radius:var(--r);padding:14px 16px;font-weight:800;font-size:1.15rem;text-align:center;animation:pop .35s}
+.fb.ok{background:var(--good-bg)}
+.fb.mild{background:var(--mild-bg);color:var(--mild)}
+.fb big{font-family:var(--display);font-size:1.6rem;display:block;color:var(--ink)}
+
+/* Medaljer */
+.shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:0 8px}
+.shelf button{display:flex;flex-direction:column;align-items:center;padding:10px 0 8px;border-bottom:10px solid #B9834E;box-shadow:0 4px 0 #8A5E33;margin-bottom:18px;border-radius:4px}
+.shelf button.locked svg{filter:grayscale(1);opacity:.35}
+.shelf button[aria-pressed="true"] svg{transform:scale(1.12) rotate(-4deg)}
+.shelf svg{width:84px;height:104px;transition:transform .2s}
+.shelf span{font-family:var(--display);font-weight:600;font-size:.95rem}
+.overlay{position:fixed;inset:0;background:rgba(20,54,60,.6);display:grid;place-items:center;padding:16px;z-index:5}
+.overlay .card{max-width:360px;width:100%;text-align:center;animation:pop .45s}
+.overlay svg{width:150px;height:186px}
+.confetti{position:fixed;top:-20px;width:12px;height:16px;z-index:6;animation:fall linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+
+/* Resultat */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--card);border:2px solid var(--ink);border-radius:16px;padding:10px;text-align:center}
+.stat b{font-family:var(--display);font-size:1.7rem;display:block;font-variant-numeric:tabular-nums}
+.stat span{font-size:.85rem;font-weight:700;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;text-align:center;border-bottom:1.5px solid var(--line);font-size:.95rem}
+th:first-child,td:first-child{text-align:left}
+th{font-family:var(--display);font-weight:600}
+.opdot{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;color:#fff;font-family:var(--display);font-weight:700;margin-right:6px;border:1.5px solid var(--ink)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:120px}
+.day{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%;font-size:.8rem;font-weight:700}
+.day i{width:100%;max-width:36px;background:var(--good);border:2px solid var(--ink);border-radius:8px 8px 3px 3px;min-height:3px}
+.day i.zero{background:var(--line);border-color:var(--line)}
+.note{background:var(--mild-bg);border:2px solid var(--ink);border-radius:14px;padding:10px 14px;font-size:.95rem;font-weight:700}
+@media (max-width:400px){.keys{gap:6px}.key{height:54px;font-size:1.5rem}.stats{grid-template-columns:1fr 1fr}.shelf svg{width:70px;height:88px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+/* ===== LOGIK (ren, testbar) ===== */
+const ONES=['noll','ett','två','tre','fyra','fem','sex','sju','åtta','nio','tio','elva','tolv','tretton','fjorton','femton','sexton','sjutton','arton','nitton'];
+const TENS=['tjugo','trettio','fyrtio','femtio','sextio','sjuttio','åttio','nittio'];
+function under100(n){if(n<20)return ONES[n];const o=n%10;return TENS[Math.floor(n/10)-2]+(o?ONES[o]:'');}
+function under1000(n){const h=Math.floor(n/100),r=n%100;let s='';if(h)s=(h===1?'':ONES[h])+'hundra';if(r)s+=under100(r);return s;}
+function numWords(n){if(n===0)return'noll';const th=Math.floor(n/1000),r=n%1000,p=[];if(th)p.push((th===1?'':under1000(th))+'tusen');if(r)p.push(under1000(r));return p.join(' ');}
+const RANGES=[[1,9],[10,99],[100,999]];
+function ri(lo,hi,rnd){return lo+Math.floor((rnd||Math.random)()*(hi-lo+1));}
+function makeProblem(op,level,rnd){
+  const [lo,hi]=RANGES[level];let a,b,ans;
+  if(op==='+'){a=ri(lo,hi,rnd);b=ri(lo,hi,rnd);ans=a+b;}
+  else if(op==='-'){a=ri(lo,hi,rnd);b=ri(lo,hi,rnd);if(a<b)[a,b]=[b,a];ans=a-b;}
+  else if(op==='*'){a=ri(lo,hi,rnd);b=level===0?ri(1,9,rnd):ri(2,9,rnd);ans=a*b;}
+  else{b=level===0?ri(1,9,rnd):ri(2,9,rnd);const q=level===0?ri(1,9,rnd):ri(Math.ceil(lo/b),Math.floor(hi/b),rnd);a=b*q;ans=q;}
+  return {op,level,a,b,ans};
+}
+const MEDALS=[
+  {t:3,name:'Bra start',c:'#C9803F'},{t:10,name:'Tiokompis',c:'#AEB8C2'},{t:20,name:'Räknefena',c:'#F2B91D'},
+  {t:30,name:'Sifferhjälte',c:'#2FB98A'},{t:100,name:'Hundrastjärna',c:'#E0475C'},{t:1000,name:'Mattemästare',c:'#7B61FF'}];
+function nextMedal(correct){return MEDALS.find(m=>m.t>correct)||null;}
+function progress(correct){const nx=nextMedal(correct);if(!nx)return{pct:100,label:'Alla medaljer klara!'};
+  const prev=[...MEDALS].reverse().find(m=>m.t<=correct);const from=prev?prev.t:0;
+  return{pct:Math.round((correct-from)/(nx.t-from)*100),label:correct+' av '+nx.t};}
+function newPlayer(code,name,avatar){const stats={};for(const o of['+','-','*','/'])stats[o]=[0,1,2].map(()=>({c:0,a:0}));
+  return{code,name:name||'',avatar,created:Date.now(),correct:0,attempts:0,streak:0,best:0,stats,days:{},medals:{},last:0};}
+function record(p,prob,ok,dayKey,now){
+  p.attempts++;const s=p.stats[prob.op][prob.level];s.a++;const d=p.days[dayKey]||(p.days[dayKey]={c:0,a:0});d.a++;p.last=now;
+  let medal=null;
+  if(ok){p.correct++;s.c++;d.c++;p.streak++;if(p.streak>p.best)p.best=p.streak;
+    medal=MEDALS.find(m=>m.t===p.correct)||null;if(medal)p.medals[medal.t]=dayKey;}
+  else p.streak=0;
+  return medal;
+}
+/* ===== SLUT LOGIK ===== */
+if(typeof module!=='undefined'){module.exports={numWords,makeProblem,progress,newPlayer,record,MEDALS};}
+else{
+const OPS={'+':{name:'Plus',word:'plus',sym:'+',col:'var(--plus)'},'-':{name:'Minus',word:'minus',sym:'−',col:'var(--minus)'},
+  '*':{name:'Gånger',word:'gånger',sym:'×',col:'var(--times)'},'/':{name:'Delat',word:'delat med',sym:'÷',col:'var(--div)'}};
+const LEVELS=[{name:'Ental',ex:'1–9'},{name:'Tiotal',ex:'10–99'},{name:'Hundratal',ex:'100–999'}];
+const KEYCOL=['#FF8A7A','#FFB15C','#FFD84D','#B6E36A','#6FDCA8','#6FD3E8','#7FB2FF','#A99BFF','#E59BFF','#FF9BC8'];
+const AVATARS=['🦊','🐻','🐸','🦉','🐙','🦄','🐧','🐝'];
+const PRAISE=['Rätt! Bra jobbat!','Helt rätt!','Snyggt räknat!','Ja! Det stämmer!','Rätt svar! Vad bra!'];
+const KEY='mattelararen.v1';
+let db={players:{},settings:{sound:true,voice:true}},storageOK=true;
+try{const raw=localStorage.getItem(KEY);if(raw){const d=JSON.parse(raw);if(d&&d.players)db=Object.assign(db,d);}}catch(e){storageOK=false;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){storageOK=false;}}
+const S={view:'login',code:'',me:null,op:null,level:0,prob:null,input:'',fb:null,medal:null,sel:null,avatar:AVATARS[0],adultOK:false,gate:null,wave:false,confirmDel:null};
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const me=()=>db.players[S.me];
+const pname=p=>p.name||('Spelare '+p.code);
+
+/* Ljud och röst */
+let ac=null;
+function tone(freqs,dur,type,vol){if(!db.settings.sound)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();
+  freqs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*dur*.8;o.type=type||'triangle';o.frequency.value=f;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.22,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur*1.6);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur*1.7);});}catch(e){}}
+const sndRight=()=>tone([523,659,784,1047],.11);
+const sndMild=()=>tone([392,330],.2,'sine',.14);
+const sndMedal=()=>tone([523,659,784,1047,784,1047,1319],.14);
+const sndKey=()=>tone([880],.04,'sine',.08);
+function say(t){if(!db.settings.voice||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='sv-SE';
+  const v=speechSynthesis.getVoices().find(v=>/^sv/i.test(v.lang));if(v)u.voice=v;u.rate=.9;speechSynthesis.speak(u);}catch(e){}}
+const probWords=p=>numWords(p.a)+' '+OPS[p.op].word+' '+numWords(p.b);
+
+/* Byggstenar */
+function medalSVG(m){return `<svg viewBox="0 0 100 124" aria-hidden="true"><path d="M30 0h16l10 44H40z" fill="#2E9BE6" stroke="#14363C" stroke-width="3"/><path d="M70 0H54L44 44h16z" fill="#FF6B57" stroke="#14363C" stroke-width="3"/>
+<circle cx="50" cy="80" r="38" fill="${m.c}" stroke="#14363C" stroke-width="4"/><circle cx="50" cy="80" r="28" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-dasharray="3 6"/>
+<text x="50" y="${m.t>999?89:91}" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="${m.t>999?24:m.t>99?28:34}" fill="#fff" stroke="#14363C" stroke-width="1.2">${m.t}</text></svg>`;}
+function blocks(n,col){if(n>999||n<1)return'';const h=Math.floor(n/100),t=Math.floor(n%100/10),o=n%10;
+  return `<div class="blocks" aria-hidden="true">${`<i class="h" style="background-color:${col}"></i>`.repeat(h)}${`<i class="t" style="background:${col}"></i>`.repeat(t)}${`<i class="o" style="background:${col}"></i>`.repeat(o)}</div>`;}
+const speakIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>';
+function keypad(wide){let k='';for(const d of[1,2,3,4,5,6,7,8,9,0])k+=`<button class="key" data-act="digit" data-d="${d}" style="background:${KEYCOL[d]};animation-delay:${d*30}ms">${d}</button>`;return k;}
+function header(title,back){return `<div class="row spread"><button class="btn small" data-act="go" data-v="${back}">‹ Tillbaka</button><h2>${title}</h2><span style="width:70px"></span></div>`;}
+function storageNote(){return storageOK?'':'<p class="note">Den här webbläsaren sparar inte framsteg just nu. Resultaten finns kvar tills sidan stängs.</p>';}
+
+/* Vyer */
+const V={
+login(){const dots=[0,1,2,3].map(i=>`<i class="${S.code[i]?'on':''}">${S.code[i]||''}</i>`).join('');
+  return `<div class="logo" aria-hidden="true"><span style="background:var(--plus)">+</span><span style="background:var(--minus)">−</span><span style="background:var(--times)">×</span><span style="background:var(--div)">÷</span></div>
+  <h1 class="center">Matteläraren</h1><p class="center"><strong>Skriv din kod med fyra siffror.</strong><br><span class="muted">Har du ingen kod? Hitta på en egen.</span></p>
+  <div class="codebox" aria-live="polite" aria-label="Din kod">${dots}</div>
+  <div class="keys three">${[1,2,3,4,5,6,7,8,9].map(d=>`<button class="key" data-act="code" data-d="${d}" style="background:${KEYCOL[d]}">${d}</button>`).join('')}
+  <button class="key wide" data-act="codedel" aria-label="Sudda">⌫</button><button class="key" data-act="code" data-d="0" style="background:${KEYCOL[0]}">0</button><span></span></div>
+  ${storageNote()}<p class="center"><button class="linkbtn" data-act="go" data-v="adult">För vuxna</button></p>`;},
+fresh(){return `${header('Ny spelare','login')}<div class="card stack"><p><strong>Koden ${esc(S.code)} är ny.</strong> Kom ihåg den till nästa gång!</p>
+  <h3>Välj din figur</h3><div class="avatars">${AVATARS.map(a=>`<button data-act="avatar" data-a="${a}" aria-pressed="${a===S.avatar}">${a}</button>`).join('')}</div>
+  <label for="pname"><h3>Vad heter du?</h3></label><input class="text" id="pname" maxlength="20" autocomplete="off" placeholder="Ditt namn">
+  <button class="btn primary" data-act="create">Börja räkna</button></div>`;},
+home(){const p=me(),n=Object.keys(p.medals).length;
+  return `<div class="row spread"><div class="who"><span class="avatar">${p.avatar}</span><div><h2>Hej ${esc(pname(p))}!</h2><span class="muted">${p.correct} rätt · ${n} av ${MEDALS.length} medaljer</span></div></div>
+  <button class="btn small" data-act="logout">Byt spelare</button></div>
+  <h3>Vad vill du räkna?</h3><div class="tiles">${Object.keys(OPS).map(o=>`<button class="tile" data-act="op" data-o="${o}" style="background:${OPS[o].col}"><b>${OPS[o].sym}</b><span>${OPS[o].name}</span></button>`).join('')}</div>
+  <div class="row"><button class="btn" style="flex:1" data-act="go" data-v="medals">Mina medaljer</button><button class="btn" style="flex:1" data-act="go" data-v="results">Mina resultat</button></div>${storageNote()}`;},
+level(){const o=OPS[S.op];return `${header(o.name,'home')}<h3>Hur stora tal?</h3><div class="stack">${LEVELS.map((l,i)=>`<button class="level" data-act="level" data-l="${i}"><span class="n" style="background:${o.col}">${l.ex}</span><span><strong>${l.name}</strong><span class="muted">${S.op==='/'?(i?'Dela tal mellan '+l.ex.replace('–',' och '):'Gångertabellen baklänges'):'Tal mellan '+l.ex.replace('–',' och ')}</span></span></button>`).join('')}</div>`;},
+play(){const p=me(),q=S.prob,o=OPS[q.op],pr=progress(p.correct),done=!!S.fb;
+  const ansCls=done?(S.fb.ok?'answer right':'answer shown'):'answer';
+  const ansTxt=done?q.ans:(S.input||'?');
+  return `<div class="row"><button class="btn small" data-act="go" data-v="level" aria-label="Tillbaka">‹</button>
+    <div class="bar" role="progressbar" aria-valuenow="${pr.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Till nästa medalj"><i style="width:${pr.pct}%"></i></div><span class="barlabel">🏅 ${pr.label}</span>
+    <button class="btn small" data-act="sound" aria-label="Ljud av eller på">${db.settings.sound?'🔊':'🔇'}</button></div>
+  <div class="card stack"><div class="problem"><div class="operand"><span>${q.a}</span>${blocks(q.a,o.col)}</div><span style="color:${o.col}">${o.sym}</span><div class="operand"><span>${q.b}</span>${blocks(q.b,o.col)}</div><span>=</span><span class="${ansCls}" id="ans">${ansTxt}</span></div>
+    <div class="row" style="justify-content:center;flex-wrap:nowrap"><button class="speak" data-act="speak" aria-label="Läs upp talet">${speakIcon}</button><p class="words">${probWords(q)}</p></div></div>
+  <div aria-live="polite">${done?`<div class="fb ${S.fb.ok?'ok':'mild'}">${S.fb.html}</div>`:''}</div>
+  ${done?`<button class="btn primary" data-act="next" id="nextbtn">Nästa tal ›</button>`:
+    `<div class="keys${S.wave?' wave':''}">${keypad()}<button class="key del" data-act="del">⌫ Sudda</button><button class="key ok" data-act="ok">Svara</button></div>`}
+  ${S.medal?`<div class="overlay"><div class="card stack">${medalSVG(S.medal)}<h2>Ny medalj!</h2><p><strong>${S.medal.name}</strong><br>Du har svarat rätt på ${S.medal.t} tal.</p><button class="btn primary" data-act="closemedal">Fortsätt</button></div></div>`:''}`;},
+medals(){const p=me();const sel=S.sel&&MEDALS.find(m=>m.t===S.sel);
+  return `${header('Medaljhyllan','home')}<p class="center muted">Tryck på en medalj för att höra om den.</p>
+  <div class="shelf">${MEDALS.map(m=>`<button data-act="medal" data-t="${m.t}" class="${p.medals[m.t]?'':'locked'}" aria-pressed="${S.sel===m.t}">${medalSVG(m)}<span>${m.name}</span></button>`).join('')}</div>
+  <div aria-live="polite">${sel?`<div class="fb ${p.medals[sel.t]?'ok':'mild'}">${medalText(p,sel)}</div>`:''}</div>`;},
+results(){const p=me();return `${header('Mina resultat','home')}${resultBody(p)}`;},
+adult(){if(!S.adultOK){if(!S.gate)S.gate=[ri(11,19),ri(11,19)];
+    return `${header('För vuxna','login')}<div class="card stack"><p>Den här sidan visar alla spelares resultat på den här enheten. Svara på frågan för att gå vidare.</p>
+    <label for="gate"><h3>Vad är ${S.gate[0]} × ${S.gate[1]}?</h3></label><input class="text" id="gate" inputmode="numeric" autocomplete="off"><button class="btn primary" data-act="gate">Visa översikt</button></div>`;}
+  const ps=Object.values(db.players).sort((a,b)=>b.last-a.last);
+  return `${header('Vuxenöversikt','login')}${storageNote()}${ps.length?'':'<p class="card">Inga spelare har skapats på den här enheten ännu.</p>'}
+  ${ps.map(p=>{const acc=p.attempts?Math.round(p.correct/p.attempts*100):0;return `<div class="card stack"><div class="row spread"><div class="who"><span class="avatar">${p.avatar}</span><div><h3>${esc(pname(p))}</h3><span class="muted">Kod ${esc(p.code)} · senast ${p.last?new Date(p.last).toLocaleDateString('sv-SE'):'aldrig'}</span></div></div>
+    <button class="btn small" data-act="view" data-c="${esc(p.code)}">Visa allt</button></div>
+    <div class="stats"><div class="stat"><b>${p.correct}</b><span>rätt svar</span></div><div class="stat"><b>${acc}%</b><span>träffsäkerhet</span></div><div class="stat"><b>${Object.keys(p.medals).length}/${MEDALS.length}</b><span>medaljer</span></div></div>
+    <div class="row">${Object.keys(OPS).map(o=>{const c=p.stats[o].reduce((s,x)=>s+x.c,0),a=p.stats[o].reduce((s,x)=>s+x.a,0);return `<span><span class="opdot" style="background:${OPS[o].col}">${OPS[o].sym}</span>${c}/${a}</span>`;}).join('')}</div>
+    <button class="btn small danger" data-act="remove" data-c="${esc(p.code)}">${S.confirmDel===p.code?'Säker? Tryck igen för att ta bort':'Ta bort spelare'}</button></div>`;}).join('')}`;},
+adultview(){const p=db.players[S.sel];return `${header(esc(pname(p)),'adult')}${resultBody(p)}`;}
+};
+function medalText(p,m){return p.medals[m.t]?`<big>${m.name}</big>Du fick den här medaljen för att du har svarat rätt på ${m.t} tal.`:`<big>${m.name}</big>Den här medaljen får du när du har ${m.t} rätt svar. Du har ${m.t-p.correct} kvar.`;}
+function resultBody(p){const acc=p.attempts?Math.round(p.correct/p.attempts*100):0;
+  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push({k:dayKey(d),l:d.toLocaleDateString('sv-SE',{weekday:'short'}).slice(0,3)});}
+  const max=Math.max(1,...days.map(d=>(p.days[d.k]||{c:0}).c));
+  return `<div class="stats"><div class="stat"><b>${p.correct}</b><span>rätt svar</span></div><div class="stat"><b>${p.attempts}</b><span>försök</span></div><div class="stat"><b>${acc}%</b><span>träffsäkerhet</span></div>
+    <div class="stat"><b>${p.best}</b><span>flest rätt i rad</span></div><div class="stat"><b>${Object.keys(p.medals).length}/${MEDALS.length}</b><span>medaljer</span></div><div class="stat"><b>${Object.keys(p.days).length}</b><span>dagar tränat</span></div></div>
+  <div class="card stack"><h3>Rätt svar de senaste sju dagarna</h3><div class="days">${days.map(d=>{const c=(p.days[d.k]||{c:0}).c;return `<div class="day"><span>${c||''}</span><i class="${c?'':'zero'}" style="height:${c?Math.max(8,c/max*75):3}%"></i><span>${d.l}</span></div>`;}).join('')}</div></div>
+  <div class="card"><h3>Rätt av försök per räknesätt</h3><div style="overflow-x:auto"><table><thead><tr><th>Räknesätt</th>${LEVELS.map(l=>`<th>${l.name}</th>`).join('')}</tr></thead><tbody>
+  ${Object.keys(OPS).map(o=>`<tr><td><span class="opdot" style="background:${OPS[o].col}">${OPS[o].sym}</span>${OPS[o].name}</td>${p.stats[o].map(s=>`<td>${s.a?s.c+' / '+s.a:'–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;}
+
+function render(){app.innerHTML=V[S.view]();S.wave=false;const n=document.getElementById('nextbtn');if(n&&!S.medal)n.focus();}
+function newProblem(){let q;do{q=makeProblem(S.op,S.level);}while(S.prob&&q.a===S.prob.a&&q.b===S.prob.b);
+  S.prob=q;S.input='';S.fb=null;S.wave=true;S.view='play';render();say('Vad är '+probWords(q)+'?');}
+function confetti(){const cols=['#FF6B57','#2E9BE6','#F2AE00','#8A5CF6','#1FA971'];for(let i=0;i<36;i++){const c=document.createElement('i');c.className='confetti';
+  c.style.cssText=`left:${Math.random()*100}vw;background:${cols[i%5]};animation-duration:${1.6+Math.random()*1.6}s;animation-delay:${Math.random()*.5}s`;document.body.appendChild(c);setTimeout(()=>c.remove(),4000);}}
+
+const A={
+code(el){if(S.code.length<4){S.code+=el.dataset.d;sndKey();}
+  if(S.code.length===4){if(db.players[S.code]){S.me=S.code;S.view='home';render();say('Hej '+pname(me())+'!');return;}S.view='fresh';}render();},
+codedel(){S.code=S.code.slice(0,-1);render();},
+avatar(el){S.avatar=el.dataset.a;const nm=document.getElementById('pname').value;render();document.getElementById('pname').value=nm;},
+create(){const nm=document.getElementById('pname').value.trim();db.players[S.code]=newPlayer(S.code,nm,S.avatar);save();S.me=S.code;S.view='home';render();say('Välkommen '+pname(me())+'!');},
+logout(){S.me=null;S.code='';S.view='login';render();},
+go(el){const v=el.dataset.v;if(v==='login'){S.code='';S.adultOK=false;S.gate=null;}S.sel=null;S.confirmDel=null;try{speechSynthesis.cancel();}catch(e){}S.view=v;render();},
+op(el){S.op=el.dataset.o;S.view='level';render();say(OPS[S.op].name+'. Hur stora tal?');},
+level(el){S.level=+el.dataset.l;S.prob=null;newProblem();},
+digit(el){if(S.fb||S.input.length>=4)return;S.input+=el.dataset.d;sndKey();el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');document.getElementById('ans').textContent=S.input;},
+del(){S.input=S.input.slice(0,-1);document.getElementById('ans').textContent=S.input||'?';},
+ok(){if(S.fb||!S.input)return;const q=S.prob,ok=+S.input===q.ans,p=me();const medal=record(p,q,ok,dayKey(),Date.now());save();
+  if(ok){const t=PRAISE[ri(0,PRAISE.length-1)];S.fb={ok:true,html:`<big>${t}</big>${q.a} ${OPS[q.op].sym} ${q.b} = ${q.ans}`};
+    if(medal){S.medal=medal;sndMedal();confetti();say('Grattis! Du har fått en ny medalj. '+medal.name+'. Du har svarat rätt på '+numWords(medal.t)+' tal.');}else{sndRight();say(t);}}
+  else{S.fb={ok:false,html:`Det var en bra gissning, men rätt svar är<big>${q.ans}</big>`};sndMild();say('Det var en bra gissning, men rätt svar är '+numWords(q.ans)+'.');}
+  render();},
+next(){newProblem();},
+closemedal(){S.medal=null;render();},
+speak(){say('Vad är '+probWords(S.prob)+'?');},
+sound(){db.settings.sound=!db.settings.sound;db.settings.voice=db.settings.sound;save();if(!db.settings.sound){try{speechSynthesis.cancel();}catch(e){}}render();},
+medal(el){const m=MEDALS.find(x=>x.t===+el.dataset.t);S.sel=m.t;render();say(medalText(me(),m).replace(/<[^>]+>/g,'. ').replace(/\d+/g,n=>numWords(+n)));},
+gate(){const v=+document.getElementById('gate').value;if(v===S.gate[0]*S.gate[1]){S.adultOK=true;}else{S.gate=null;}render();},
+view(el){S.sel=el.dataset.c;S.view='adultview';render();},
+remove(el){const c=el.dataset.c;if(S.confirmDel===c){delete db.players[c];save();S.confirmDel=null;}else S.confirmDel=c;render();}
+};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&A[el.dataset.act])A[el.dataset.act](el);});
+document.addEventListener('keydown',e=>{if(S.view!=='play'||S.medal)return;
+  if(/^\d$/.test(e.key)){const el=app.querySelector(`[data-act="digit"][data-d="${e.key}"]`);if(el)A.digit(el);}
+  else if(e.key==='Backspace'&&!S.fb)A.del();
+  else if(e.key==='Enter'&&!S.fb){e.preventDefault();A.ok();}});
+render();
+}
+</script>
+<a href="../../" aria-label="Till familjesidan" style="position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;z-index:9999;background:#fff;color:#14363C;border:1px solid #C7DDD3;border-radius:12px;padding:6px 12px;font-size:20px;text-decoration:none;box-shadow:0 2px 6px #0002">⌂</a>
+</body>
+</html>

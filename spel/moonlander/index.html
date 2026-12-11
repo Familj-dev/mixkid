@@ -42,6 +42,10 @@
   .medaljer { display: flex; gap: 8px; justify-content: center; margin: 8px 0 14px; flex-wrap: wrap; }
   .medalj { display: flex; flex-direction: column; align-items: center; width: 70px; font-size: 12px; color: #e5e7f2; }
   .medalj.las { color: #6b6f95; }
+  .stjarnor { font-size: 46px; color: #fde047; letter-spacing: 6px; line-height: 1; margin: 4px 0 6px; }
+  .stjarnor span { color: #3a3e5c; }
+  .stat { font-size: 17px; color: #e5e7f2; margin: -6px 0 18px; }
+  .stat small { display: block; font-size: 13px; color: #8a8db0; margin-top: 3px; }
   .tips { font-size: 15px !important; color: #9a9dc0 !important; }
   @media not (any-pointer: coarse) { .knappar { display: none; } }
 </style>
@@ -70,6 +74,7 @@
     <h1 id="rubrik">Moon Lander</h1>
     <p id="text">Landa mjukt på den gröna plattan.<br>Håll farten låg och landaren rak.</p>
     <p class="tips" id="tips">Dator: pil upp = gas, vänster/höger = vrid.<br>Platta: tryck på knapparna.</p>
+    <div id="statistik"></div>
     <button id="start">Starta</button>
     <div style="margin-top:12px"><button id="omstart">Börja om från nivå 1</button></div>
   </div>
@@ -102,13 +107,18 @@
   // ---------- Medaljer ----------
   const MEDALJER = [
     { niva: 3,  namn: "Rymdkadett",     farg: "#cd7f32", text: "Du kan landa! Gas uppåt bromsar – släpp för att falla." },
-    { niva: 6,  namn: "Testpilot",      farg: "#c5ccd8", text: "Du styr i sidled: luta, gasa och räta upp i tid." },
-    { niva: 10, namn: "Månpilot",       farg: "#fbbf24", text: "Tyngre gravitation, smalare platta – och du klarar det ändå." },
-    { niva: 14, namn: "Kapten",         farg: "#38bdf8", text: "Du sparar bränsle och bromsar precis lagom sent." },
-    { niva: 18, namn: "Månens mästare", farg: "#c084fc", text: "Max gravitation! Du är en riktig astronaut. 🌕" }
+    { niva: 7,  namn: "Testpilot",      farg: "#c5ccd8", text: "Du styr i sidled: luta, gasa och räta upp i tid." },
+    { niva: 12, namn: "Månpilot",       farg: "#fbbf24", text: "Tyngre gravitation, smalare platta – och du klarar det ändå." },
+    { niva: 18, namn: "Kapten",         farg: "#38bdf8", text: "Du sparar bränsle och bromsar precis lagom sent." },
+    { niva: 28, namn: "Månens mästare", farg: "#c084fc", text: "Högsta nivån – svårare än så här går det inte! 🌕" }
   ];
   let tagna = [];
   try { tagna = JSON.parse(localStorage.getItem("moonlander-medaljer")) || []; } catch (e) {}
+  let stat = { landningar: 0, forsok: 0, stjarnor: 0 };
+  try { Object.assign(stat, JSON.parse(localStorage.getItem("moonlander-stat")) || {}); } catch (e) {}
+  const sparaStat = () => { try { localStorage.setItem("moonlander-stat", JSON.stringify(stat)); } catch (e) {} };
+  const stjarnRad = n => `<div class="stjarnor">${"★".repeat(n)}<span>${"★".repeat(3 - n)}</span></div>`;
+  const statRad = () => `<div class="stat">Du har klarat <b>${stat.landningar}</b> landningar · ⭐ ${stat.stjarnor}<small>av ${stat.forsok} försök</small></div>`;
   const sparaMedaljer = () => { try { localStorage.setItem("moonlander-medaljer", JSON.stringify(tagna)); } catch (e) {} };
   function hjalm(farg, storlek, tagen) {
     const f = tagen ? farg : "#3a3e5c", v = tagen ? "#0b1030" : "#25284a";
@@ -134,12 +144,20 @@
   stjarnor = Array.from({ length: 140 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.6 + .3 }));
 
   // Svårighet per nivå (inga slumpade avstånd – bara sidan och terrängen slumpas)
-  // Allt slutar öka vid nivå 18 (max gravitation). Testat med autopilot: alla nivåer går att klara.
-  const gravitation = n => Math.min(40, 22 + n);
-  const forbrukning = n => 9 + Math.min(n, 18) / 3;        // bränsle per sekund gas
-  const plattBreddFor = n => Math.max(70, 160 - n * 8);
-  const fallhojdFor = n => Math.min(300, 220 + n * 5);     // höjd ner till plattan
-  const sidledFor = n => Math.min(260, 40 + n * 12);       // avstånd i sidled till plattans mitt
+  // Svårigheten ökar till MAXNIVA – sista nivån som (med autopilot) går att klara. Därefter oförändrat.
+  const MAXNIVA = 28;
+  const m = n => Math.min(n, MAXNIVA);
+  const gravitation = n => 22 + m(n);
+  const forbrukning = n => 9 + m(n) / 3;                       // bränsle per sekund gas
+  const plattBreddFor = n => 160 - 80 * (m(n) - 1) / (MAXNIVA - 1); // 160 → 80
+  const fallhojdFor = n => Math.min(300, 220 + n * 5);         // höjd ner till plattan
+  const sidledFor = n => Math.min(260, 40 + n * 12);           // avstånd i sidled till plattans mitt
+  // Bränsle kvar för autopiloten per nivå – grund för stjärnorna
+  const PAR = [84,83,81,79,77,76,73,72,69,65,64,61,57,53,49,46,43,39,36,32,28,24,25,19,16,12,8,0];
+  function stjarnorFor(n, bransle) {
+    const par = PAR[m(n) - 1];
+    return bransle >= par * 0.7 ? 3 : bransle >= par * 0.35 ? 2 : 1;
+  }
 
   function nyBana() {
     const bredd = plattBreddFor(niva), halv = bredd / 2;
@@ -218,16 +236,20 @@
   function landat() {
     lage = "landat";
     const klar = niva; niva++; spara();
+    const st = stjarnorFor(klar, skepp.bransle);
+    stat.landningar++; stat.forsok++; stat.stjarnor += st; sparaStat();
     const ny = MEDALJER.find(m => m.niva === klar && !tagna.includes(m.niva));
     if (ny) { tagna.push(ny.niva); sparaMedaljer(); }
     for (let i = 0; i < 40; i++) partiklar.push({ x: skepp.x, y: skepp.y, vx: (Math.random() - .5) * 200, vy: -Math.random() * 180, liv: 1.2, max: 1.2, farg: "120,255,160" });
-    if (ny) visa(`Ny medalj: ${ny.namn}!`, `Nivå ${klar} klar. ${ny.text}`, "Nästa nivå", hjalm(ny.farg, 120, true) + medaljRad());
-    else visa("Snyggt landat! 🎉", `Nivå ${klar} klar. Bränsle kvar: ${Math.round(skepp.bransle)}%`, "Nästa nivå");
+    const tips = st < 3 ? " Spara mer bränsle för fler stjärnor." : "";
+    if (ny) visa(`Ny medalj: ${ny.namn}!`, `Nivå ${klar} klar. ${ny.text}`, "Nästa nivå", hjalm(ny.farg, 120, true) + stjarnRad(st) + medaljRad(), statRad());
+    else visa("Snyggt landat! 🎉", `Nivå ${klar} klar. Bränsle kvar: ${Math.round(skepp.bransle)}%.${tips}`, "Nästa nivå", stjarnRad(st), statRad());
   }
   function krasch(orsak) {
     lage = "krasch";
+    stat.forsok++; sparaStat();
     for (let i = 0; i < 60; i++) partiklar.push({ x: skepp.x, y: skepp.y, vx: (Math.random() - .5) * 300, vy: -Math.random() * 250, liv: 1.4, max: 1.4, farg: Math.random() < .5 ? "255,120,60" : "200,200,210" });
-    visa("Krasch! 💥", orsak, "Försök igen");
+    visa("Krasch! 💥", orsak, "Försök igen", "", statRad());
   }
 
   // ---------- Rita ----------
@@ -291,8 +313,10 @@
   // ---------- Meddelanden ----------
   const med = document.getElementById("meddelande");
   const elExtra = document.getElementById("extra");
-  function visa(rubrik, text, knapp, extra) {
+  const elStat = document.getElementById("statistik");
+  function visa(rubrik, text, knapp, extra, statHtml) {
     elExtra.innerHTML = extra || "";
+    elStat.innerHTML = statHtml || "";
     document.getElementById("rubrik").textContent = rubrik;
     document.getElementById("text").textContent = text;
     document.getElementById("tips").style.display = "none";
@@ -305,6 +329,7 @@
     if (niva > 1) document.getElementById("start").textContent = `Fortsätt på nivå ${niva}`;
     omstart.style.display = niva > 1 ? "" : "none";
     elExtra.innerHTML = tagna.length ? medaljRad() : "";
+    elStat.innerHTML = stat.forsok ? statRad() : "";
   }
   startMeny();
   document.getElementById("start").addEventListener("click", () => {

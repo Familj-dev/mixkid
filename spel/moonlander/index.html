@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Moon Lander</title>
+<link rel="icon" href="../../ikon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  html, body { margin: 0; height: 100%; background: #05060f; overflow: hidden; touch-action: none;
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+
+  .hud { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px;
+    display: flex; gap: 10px; align-items: center; pointer-events: none; font-size: 16px; }
+  .hud .ruta { background: #ffffff14; border-radius: 12px; padding: 8px 12px; backdrop-filter: blur(4px); }
+  .hud a { pointer-events: auto; color: #fff; text-decoration: none; background: #ffffff22; border-radius: 12px; padding: 8px 14px; }
+  .bransle { width: 110px; height: 10px; background: #ffffff22; border-radius: 6px; overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 6px; }
+  .bransle i { display: block; height: 100%; background: #4ade80; width: 100%; }
+  .bra { color: #4ade80; } .farlig { color: #ff6b6b; }
+
+  .knappar { position: fixed; bottom: max(16px, env(safe-area-inset-bottom)); left: 16px; right: 16px;
+    display: flex; justify-content: space-between; pointer-events: none; }
+  .knappar div { display: flex; gap: 14px; }
+  .knapp { pointer-events: auto; width: 92px; height: 92px; border-radius: 50%; background: #ffffff1f;
+    border: 2px solid #ffffff44; display: grid; place-items: center; font-size: 38px; touch-action: none; }
+  .knapp.tryckt { background: #ffffff55; }
+  .knapp.gas { width: 110px; height: 110px; background: #ff8a3d44; border-color: #ff8a3d; }
+
+  .meddelande { position: fixed; inset: 0; display: none; place-items: center; background: #05060fb0; }
+  .meddelande.syns { display: grid; }
+  .ruta-stor { text-align: center; background: #1b1f3b; border-radius: 24px; padding: 28px 32px; max-width: 90vw; }
+  .ruta-stor h1 { margin: 0 0 8px; font-size: 38px; }
+  .ruta-stor p { margin: 0 0 20px; color: #c9cbe0; font-size: 18px; line-height: 1.4; }
+  .ruta-stor button { border: 0; border-radius: 16px; background: #ff8a3d; color: #fff; font-size: 22px;
+    font-weight: 700; padding: 14px 30px; cursor: pointer; }
+  .tips { font-size: 15px !important; color: #9a9dc0 !important; }
+  @media not (any-pointer: coarse) { .knappar { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="hud">
+  <a href="../../">⌂</a>
+  <div class="ruta">Nivå <b id="niva">1</b></div>
+  <div class="ruta">Bränsle <span class="bransle"><i id="bransle"></i></span></div>
+  <div class="ruta">Fart <b id="fart">0</b></div>
+</div>
+
+<div class="knappar">
+  <div>
+    <div class="knapp" id="vanster">↺</div>
+    <div class="knapp" id="hoger">↻</div>
+  </div>
+  <div><div class="knapp gas" id="gas">🔥</div></div>
+</div>
+
+<div class="meddelande syns" id="meddelande">
+  <div class="ruta-stor">
+    <h1 id="rubrik">Moon Lander</h1>
+    <p id="text">Landa mjukt på den gröna plattan.<br>Håll farten låg och landaren rak.</p>
+    <p class="tips" id="tips">Dator: pil upp = gas, vänster/höger = vrid.<br>Platta: tryck på knapparna.</p>
+    <button id="start">Starta</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
+  const W = 1000, H = 700;               // spelvärldens storlek
+  let skala = 1, offX = 0, offY = 0, dpr = 1;
+
+  function storlek() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+    skala = Math.min(innerWidth / W, innerHeight / H);
+    offX = (innerWidth - W * skala) / 2; offY = (innerHeight - H * skala) / 2;
+  }
+  addEventListener("resize", storlek); storlek();
+
+  // ---------- Inställningar ----------
+  const SAKER_FART = 45;     // max fallfart för säker landning
+  const SAKER_SIDO = 30;     // max sidofart
+  const SAKER_VINKEL = 0.35; // max lutning (radianer)
+
+  // ---------- Tillstånd ----------
+  let niva = 1, lage = "meny";
+  let skepp, mark, platta, stjarnor, partiklar = [];
+  const tangent = { gas: false, vanster: false, hoger: false };
+
+  stjarnor = Array.from({ length: 140 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.6 + .3 }));
+
+  function nyBana() {
+    const plattBredd = Math.max(70, 160 - niva * 12);
+    const steg = 25, punkter = [];
+    const plattStart = Math.floor((0.15 + Math.random() * 0.6) * W / steg) * steg;
+    let y = H - 120 - Math.random() * 80;
+    for (let x = 0; x <= W; x += steg) {
+      if (x > plattStart && x <= plattStart + plattBredd) {
+        punkter.push({ x, y: punkter[punkter.length - 1].y });
+      } else {
+        const ojamnhet = 30 + niva * 8;
+        y += (Math.random() - 0.5) * ojamnhet * 2;
+        y = Math.max(H - 260 - niva * 10, Math.min(H - 40, y));
+        punkter.push({ x, y });
+      }
+    }
+    const py = punkter.find(p => p.x === plattStart + steg).y;
+    platta = { x1: plattStart, x2: plattStart + plattBredd, y: py };
+    mark = punkter;
+    skepp = {
+      x: 80 + Math.random() * (W - 160), y: 70,
+      vx: (Math.random() - 0.5) * (10 + niva * 6), vy: 0,
+      vinkel: 0, bransle: 100, gasar: false
+    };
+    partiklar = [];
+  }
+
+  function markHojd(x) {
+    for (let i = 0; i < mark.length - 1; i++) {
+      const a = mark[i], b = mark[i + 1];
+      if (x >= a.x && x <= b.x) return a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
+    }
+    return H;
+  }
+
+  // ---------- Fysik ----------
+  function uppdatera(dt) {
+    const g = 22 + niva * 3;
+    const s = skepp;
+    if (tangent.vanster) s.vinkel -= 2.6 * dt;
+    if (tangent.hoger) s.vinkel += 2.6 * dt;
+    s.gasar = tangent.gas && s.bransle > 0;
+    if (s.gasar) {
+      const kraft = 58;
+      s.vx += Math.sin(s.vinkel) * kraft * dt;
+      s.vy -= Math.cos(s.vinkel) * kraft * dt;
+      s.bransle = Math.max(0, s.bransle - (9 + niva) * dt);
+      for (let i = 0; i < 3; i++) partiklar.push({
+        x: s.x - Math.sin(s.vinkel) * 18, y: s.y + Math.cos(s.vinkel) * 18,
+        vx: -Math.sin(s.vinkel + (Math.random() - .5) * .5) * 120 + s.vx,
+        vy: Math.cos(s.vinkel + (Math.random() - .5) * .5) * 120 + s.vy,
+        liv: .4, max: .4, farg: "255,160,60"
+      });
+    }
+    s.vy += g * dt;
+    s.x += s.vx * dt; s.y += s.vy * dt;
+    if (s.x < 0) s.x += W; if (s.x > W) s.x -= W;
+
+    // markkontakt
+    const fot = s.y + 16;
+    if (fot >= markHojd(s.x) || fot >= markHojd(s.x - 14) || fot >= markHojd(s.x + 14)) {
+      const paPlatta = s.x - 14 >= platta.x1 && s.x + 14 <= platta.x2;
+      const mjuk = s.vy < SAKER_FART && Math.abs(s.vx) < SAKER_SIDO && Math.abs(norm(s.vinkel)) < SAKER_VINKEL;
+      if (paPlatta && mjuk) { s.y = platta.y - 16; landat(); }
+      else krasch(paPlatta ? (s.vy >= SAKER_FART ? "För hög fart!" : Math.abs(s.vx) >= SAKER_SIDO ? "För mycket sidofart!" : "Landaren lutade för mycket!") : "Du missade plattan!");
+    }
+    if (s.y < -400) s.vy = Math.max(s.vy, 0);
+  }
+  const norm = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+  function landat() {
+    lage = "landat";
+    for (let i = 0; i < 40; i++) partiklar.push({ x: skepp.x, y: skepp.y, vx: (Math.random() - .5) * 200, vy: -Math.random() * 180, liv: 1.2, max: 1.2, farg: "120,255,160" });
+    visa("Snyggt landat! 🎉", `Nivå ${niva} klar. Bränsle kvar: ${Math.round(skepp.bransle)}%`, "Nästa nivå");
+  }
+  function krasch(orsak) {
+    lage = "krasch";
+    for (let i = 0; i < 60; i++) partiklar.push({ x: skepp.x, y: skepp.y, vx: (Math.random() - .5) * 300, vy: -Math.random() * 250, liv: 1.4, max: 1.4, farg: Math.random() < .5 ? "255,120,60" : "200,200,210" });
+    visa("Krasch! 💥", orsak, "Försök igen");
+  }
+
+  // ---------- Rita ----------
+  function rita() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#05060f"; ctx.fillRect(0, 0, innerWidth, innerHeight);
+    ctx.setTransform(dpr * skala, 0, 0, dpr * skala, dpr * offX, dpr * offY);
+
+    for (const s of stjarnor) { ctx.fillStyle = "#ffffffaa"; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill(); }
+    ctx.fillStyle = "#3b4a8a"; ctx.beginPath(); ctx.arc(860, 110, 40, 0, 7); ctx.fill();
+    ctx.fillStyle = "#4f61a8"; ctx.beginPath(); ctx.arc(848, 100, 40, 0, 7); ctx.fill();
+
+    // mark
+    ctx.beginPath(); ctx.moveTo(0, H);
+    for (const p of mark) ctx.lineTo(p.x, p.y);
+    ctx.lineTo(W, H); ctx.closePath();
+    ctx.fillStyle = "#8d8f9c"; ctx.fill();
+    ctx.strokeStyle = "#c9cad3"; ctx.lineWidth = 3; ctx.stroke();
+
+    // platta
+    ctx.fillStyle = "#4ade80"; ctx.fillRect(platta.x1, platta.y - 3, platta.x2 - platta.x1, 6);
+    const blink = Math.sin(performance.now() / 200) > 0;
+    ctx.fillStyle = blink ? "#fde047" : "#a16207";
+    ctx.beginPath(); ctx.arc(platta.x1 + 4, platta.y - 8, 4, 0, 7); ctx.arc(platta.x2 - 4, platta.y - 8, 4, 0, 7); ctx.fill();
+
+    // partiklar
+    for (const p of partiklar) { ctx.fillStyle = `rgba(${p.farg},${p.liv / p.max})`; ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, 7); ctx.fill(); }
+
+    if (lage !== "krasch") ritaSkepp();
+
+    // pil när landaren är ovanför skärmen
+    if (skepp.y < 0) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(skepp.x, 10); ctx.lineTo(skepp.x - 10, 26); ctx.lineTo(skepp.x + 10, 26); ctx.fill(); }
+  }
+
+  function ritaSkepp() {
+    const s = skepp;
+    ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.vinkel);
+    if (s.gasar) {
+      ctx.fillStyle = "#ff8a3d"; ctx.beginPath();
+      ctx.moveTo(-7, 12); ctx.lineTo(0, 22 + Math.random() * 14); ctx.lineTo(7, 12); ctx.fill();
+    }
+    ctx.strokeStyle = "#dfe2f0"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-10, 8); ctx.lineTo(-16, 16); ctx.moveTo(10, 8); ctx.lineTo(16, 16);
+    ctx.moveTo(-20, 16); ctx.lineTo(-12, 16); ctx.moveTo(12, 16); ctx.lineTo(20, 16); ctx.stroke();
+    ctx.fillStyle = "#e5e7f2"; ctx.fillRect(-12, -2, 24, 12);
+    ctx.fillStyle = "#cfd3e6"; ctx.beginPath(); ctx.arc(0, -6, 11, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = "#3d8bff"; ctx.beginPath(); ctx.arc(0, -6, 5, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+
+  // ---------- HUD ----------
+  const elNiva = document.getElementById("niva"), elBr = document.getElementById("bransle"), elFart = document.getElementById("fart");
+  function hud() {
+    elNiva.textContent = niva;
+    elBr.style.width = skepp.bransle + "%";
+    elBr.style.background = skepp.bransle > 30 ? "#4ade80" : skepp.bransle > 10 ? "#facc15" : "#ff6b6b";
+    elFart.textContent = Math.round(Math.max(0, skepp.vy));
+    elFart.className = skepp.vy < SAKER_FART && Math.abs(skepp.vx) < SAKER_SIDO ? "bra" : "farlig";
+  }
+
+  // ---------- Meddelanden ----------
+  const med = document.getElementById("meddelande");
+  function visa(rubrik, text, knapp) {
+    document.getElementById("rubrik").textContent = rubrik;
+    document.getElementById("text").textContent = text;
+    document.getElementById("tips").style.display = "none";
+    document.getElementById("start").textContent = knapp;
+    setTimeout(() => med.classList.add("syns"), 900);
+  }
+  document.getElementById("start").addEventListener("click", () => {
+    if (lage === "landat") niva++;
+    nyBana(); lage = "spel"; med.classList.remove("syns");
+  });
+
+  // ---------- Kontroller ----------
+  const tangentMap = { ArrowUp: "gas", w: "gas", " ": "gas", ArrowLeft: "vanster", a: "vanster", ArrowRight: "hoger", d: "hoger" };
+  addEventListener("keydown", e => {
+    if (e.key === "Enter" && med.classList.contains("syns")) { document.getElementById("start").click(); return; }
+    const k = tangentMap[e.key] || tangentMap[e.key.toLowerCase?.()]; if (k) { tangent[k] = true; e.preventDefault(); }
+  });
+  addEventListener("keyup", e => { const k = tangentMap[e.key] || tangentMap[e.key.toLowerCase?.()]; if (k) tangent[k] = false; });
+
+  for (const [id, k] of [["gas", "gas"], ["vanster", "vanster"], ["hoger", "hoger"]]) {
+    const el = document.getElementById(id);
+    const pa = e => { e.preventDefault(); tangent[k] = true; el.classList.add("tryckt"); };
+    const av = e => { e.preventDefault(); tangent[k] = false; el.classList.remove("tryckt"); };
+    el.addEventListener("pointerdown", pa);
+    el.addEventListener("pointerup", av);
+    el.addEventListener("pointercancel", av);
+    el.addEventListener("pointerleave", av);
+  }
+  document.addEventListener("gesturestart", e => e.preventDefault());
+
+  // ---------- Loop ----------
+  nyBana();
+  let senast = performance.now();
+  function loop(nu) {
+    const dt = Math.min(0.05, (nu - senast) / 1000); senast = nu;
+    if (lage === "spel") uppdatera(dt);
+    for (const p of partiklar) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; p.liv -= dt; }
+    partiklar = partiklar.filter(p => p.liv > 0);
+    rita(); hud();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

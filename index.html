@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Familjen">
+<meta name="theme-color" content="#1b1f3b">
+<title>Familjesidan</title>
+<link rel="icon" href="ikon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #1b1f3b; --kort: #ffffff; --text: #1b1f3b; --ljus: #f5f1e8;
+    --barn: #ff8a3d; --vuxen: #3d8bff; --mjuk: #6b6f8a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--ljus);
+    padding: max(20px, env(safe-area-inset-top)) 20px 40px;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { font-size: clamp(32px, 6vw, 52px); margin: 10px 0 4px; letter-spacing: -0.5px; }
+  .under { color: #b9bcd6; margin: 0 0 28px; font-size: 18px; }
+
+  .val { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 28px; }
+  .val button {
+    border: 0; border-radius: 22px; padding: 28px 12px; font-size: clamp(24px, 4vw, 34px);
+    font-weight: 700; cursor: pointer; color: #fff; opacity: .45; transition: .15s;
+  }
+  .val button span { display: block; font-size: 56px; margin-bottom: 6px; }
+  .val .barn { background: var(--barn); }
+  .val .vuxen { background: var(--vuxen); }
+  .val button.aktiv { opacity: 1; transform: scale(1.02); box-shadow: 0 0 0 4px #fff3; }
+
+  .sok { width: 100%; padding: 14px 18px; border-radius: 14px; border: 0; font-size: 18px; margin-bottom: 24px; }
+
+  h2 { font-size: 24px; margin: 28px 0 12px; }
+  .rutnat { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+  a.app {
+    display: block; background: var(--kort); color: var(--text); text-decoration: none;
+    border-radius: 20px; padding: 20px; transition: transform .1s;
+  }
+  a.app:active { transform: scale(.97); }
+  .app .ikon { font-size: 52px; line-height: 1; }
+  .app h3 { margin: 10px 0 6px; font-size: 22px; }
+  .app p { margin: 0 0 10px; color: var(--mjuk); font-size: 15px; line-height: 1.35; }
+  .tagg { display: inline-block; background: #eef0fb; color: #4a4f78; border-radius: 99px; padding: 3px 10px; font-size: 13px; margin: 0 4px 4px 0; }
+  .tom { color: #b9bcd6; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Familjesidan</h1>
+  <p class="under">Spel och lärospel för hela familjen.</p>
+
+  <div class="val">
+    <button class="barn" data-vem="barn"><span>🧒</span>Barn</button>
+    <button class="vuxen" data-vem="vuxen"><span>🧑</span>Vuxen</button>
+  </div>
+
+  <input class="sok" type="search" placeholder="Sök, t.ex. matte eller rymd" aria-label="Sök">
+  <div id="lista"></div>
+</div>
+
+<script src="apps.js"></script>
+<script>
+  const KATEGORIER = ["Spel", "Lärospel", "Utbildning", "Övrigt"];
+  let vem = "barn";
+  try { vem = localStorage.getItem("vem") || "barn"; } catch (e) {}
+  const lista = document.getElementById("lista");
+  const sok = document.querySelector(".sok");
+
+  function rita() {
+    document.querySelectorAll(".val button").forEach(b =>
+      b.classList.toggle("aktiv", b.dataset.vem === vem));
+    const q = sok.value.trim().toLowerCase();
+    const appar = window.APPAR.filter(a => a.for.includes(vem) &&
+      (!q || (a.namn + " " + a.beskrivning + " " + a.taggar.join(" ") + " " + a.kategori).toLowerCase().includes(q)));
+    lista.innerHTML = "";
+    if (!appar.length) { lista.innerHTML = '<p class="tom">Inga appar hittades.</p>'; return; }
+    for (const kat of KATEGORIER) {
+      const iKat = appar.filter(a => a.kategori === kat);
+      if (!iKat.length) continue;
+      const h = document.createElement("h2"); h.textContent = kat; lista.appendChild(h);
+      const g = document.createElement("div"); g.className = "rutnat";
+      for (const a of iKat) {
+        const el = document.createElement("a");
+        el.className = "app"; el.href = a.adress;
+        el.innerHTML = `<div class="ikon"></div><h3></h3><p></p><div class="taggar"></div>`;
+        el.querySelector(".ikon").textContent = a.ikon;
+        el.querySelector("h3").textContent = a.namn;
+        el.querySelector("p").textContent = a.beskrivning;
+        el.querySelector(".taggar").innerHTML = a.taggar.map(t => `<span class="tagg"></span>`).join("");
+        el.querySelectorAll(".tagg").forEach((s, i) => s.textContent = a.taggar[i]);
+        g.appendChild(el);
+      }
+      lista.appendChild(g);
+    }
+  }
+  document.querySelectorAll(".val button").forEach(b => b.addEventListener("click", () => {
+    vem = b.dataset.vem;
+    try { localStorage.setItem("vem", vem); } catch (e) {}
+    rita();
+  }));
+  sok.addEventListener("input", rita);
+  rita();
+</script>
+</body>
+</html>

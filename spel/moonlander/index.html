@@ -36,6 +36,7 @@
   .ruta-stor p { margin: 0 0 20px; color: #c9cbe0; font-size: 18px; line-height: 1.4; }
   .ruta-stor button { border: 0; border-radius: 16px; background: #ff8a3d; color: #fff; font-size: 22px;
     font-weight: 700; padding: 14px 30px; cursor: pointer; }
+  .ruta-stor button.liten { background: none; color: #9a9dc0; font-size: 16px; font-weight: 400; padding: 12px 0 0; text-decoration: underline; }
   .tips { font-size: 15px !important; color: #9a9dc0 !important; }
   @media not (any-pointer: coarse) { .knappar { display: none; } }
 </style>
@@ -64,6 +65,7 @@
     <p id="text">Landa mjukt på den gröna plattan.<br>Håll farten låg och landaren rak.</p>
     <p class="tips" id="tips">Dator: pil upp = gas, vänster/höger = vrid.<br>Platta: tryck på knapparna.</p>
     <button id="start">Starta</button>
+    <div><button id="omstart" class="liten">Börja om från nivå 1</button></div>
   </div>
 </div>
 
@@ -89,6 +91,8 @@
 
   // ---------- Tillstånd ----------
   let niva = 1, lage = "meny";
+  try { niva = Math.max(1, parseInt(localStorage.getItem("moonlander-niva")) || 1); } catch (e) {}
+  const spara = () => { try { localStorage.setItem("moonlander-niva", niva); } catch (e) {} };
   let skepp, mark, platta, stjarnor, partiklar = [];
   const tangent = { gas: false, vanster: false, hoger: false };
 
@@ -165,8 +169,9 @@
 
   function landat() {
     lage = "landat";
+    const klar = niva; niva++; spara();
     for (let i = 0; i < 40; i++) partiklar.push({ x: skepp.x, y: skepp.y, vx: (Math.random() - .5) * 200, vy: -Math.random() * 180, liv: 1.2, max: 1.2, farg: "120,255,160" });
-    visa("Snyggt landat! 🎉", `Nivå ${niva} klar. Bränsle kvar: ${Math.round(skepp.bransle)}%`, "Nästa nivå");
+    visa("Snyggt landat! 🎉", `Nivå ${klar} klar. Bränsle kvar: ${Math.round(skepp.bransle)}%`, "Nästa nivå");
   }
   function krasch(orsak) {
     lage = "krasch";
@@ -239,11 +244,20 @@
     document.getElementById("text").textContent = text;
     document.getElementById("tips").style.display = "none";
     document.getElementById("start").textContent = knapp;
+    omstart.style.display = "none";
     setTimeout(() => med.classList.add("syns"), 900);
   }
+  const omstart = document.getElementById("omstart");
+  function startMeny() {
+    if (niva > 1) document.getElementById("start").textContent = `Fortsätt på nivå ${niva}`;
+    omstart.style.display = niva > 1 ? "" : "none";
+  }
+  startMeny();
   document.getElementById("start").addEventListener("click", () => {
-    if (lage === "landat") niva++;
     nyBana(); lage = "spel"; med.classList.remove("syns");
+  });
+  omstart.addEventListener("click", () => {
+    niva = 1; spara(); nyBana(); lage = "spel"; med.classList.remove("syns");
   });
 
   // ---------- Kontroller ----------

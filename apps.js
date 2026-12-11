@@ -11,5 +11,14 @@ window.APPAR = [
     taggar: ["rymd", "reaktion"],
     ikon: "🚀",
     beskrivning: "Styr månlandaren och landa mjukt på den gröna plattan."
+  },
+  {
+    namn: "Blockras",
+    adress: "spel/blockras/",
+    kategori: "Spel",
+    for: ["barn", "vuxen"],
+    taggar: ["pussel", "block"],
+    ikon: "🧱",
+    beskrivning: "Vrid och flytta blocken så att de fyller hela rader."
   }
 ];

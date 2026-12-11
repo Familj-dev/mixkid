@@ -38,6 +38,10 @@
   .ruta-stor p { margin: 0 0 20px; color: #c9cbe0; font-size: 18px; line-height: 1.4; }
   .ruta-stor button { border: 0; border-radius: 16px; background: #ff8a3d; color: #fff; font-size: 22px;
     font-weight: 700; padding: 14px 30px; cursor: pointer; }
+  #extra { margin-bottom: 6px; }
+  .medaljer { display: flex; gap: 8px; justify-content: center; margin: 8px 0 14px; flex-wrap: wrap; }
+  .medalj { display: flex; flex-direction: column; align-items: center; width: 70px; font-size: 12px; color: #e5e7f2; }
+  .medalj.las { color: #6b6f95; }
   .tips { font-size: 15px !important; color: #9a9dc0 !important; }
   @media not (any-pointer: coarse) { .knappar { display: none; } }
 </style>
@@ -62,6 +66,7 @@
 
 <div class="meddelande syns" id="meddelande">
   <div class="ruta-stor">
+    <div id="extra"></div>
     <h1 id="rubrik">Moon Lander</h1>
     <p id="text">Landa mjukt på den gröna plattan.<br>Håll farten låg och landaren rak.</p>
     <p class="tips" id="tips">Dator: pil upp = gas, vänster/höger = vrid.<br>Platta: tryck på knapparna.</p>
@@ -94,34 +99,76 @@
   let niva = 1, lage = "meny";
   try { niva = Math.max(1, parseInt(localStorage.getItem("moonlander-niva")) || 1); } catch (e) {}
   const spara = () => { try { localStorage.setItem("moonlander-niva", niva); } catch (e) {} };
+  // ---------- Medaljer ----------
+  const MEDALJER = [
+    { niva: 3,  namn: "Rymdkadett",     farg: "#cd7f32", text: "Du kan landa! Gas uppåt bromsar – släpp för att falla." },
+    { niva: 6,  namn: "Testpilot",      farg: "#c5ccd8", text: "Du styr i sidled: luta, gasa och räta upp i tid." },
+    { niva: 10, namn: "Månpilot",       farg: "#fbbf24", text: "Tyngre gravitation, smalare platta – och du klarar det ändå." },
+    { niva: 14, namn: "Kapten",         farg: "#38bdf8", text: "Du sparar bränsle och bromsar precis lagom sent." },
+    { niva: 18, namn: "Månens mästare", farg: "#c084fc", text: "Max gravitation! Du är en riktig astronaut. 🌕" }
+  ];
+  let tagna = [];
+  try { tagna = JSON.parse(localStorage.getItem("moonlander-medaljer")) || []; } catch (e) {}
+  const sparaMedaljer = () => { try { localStorage.setItem("moonlander-medaljer", JSON.stringify(tagna)); } catch (e) {} };
+  function hjalm(farg, storlek, tagen) {
+    const f = tagen ? farg : "#3a3e5c", v = tagen ? "#0b1030" : "#25284a";
+    return `<svg width="${storlek}" height="${storlek}" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="47" fill="${f}" opacity="${tagen ? .25 : .15}"/>
+      <rect x="47" y="6" width="6" height="14" rx="3" fill="${f}"/><circle cx="50" cy="7" r="5" fill="${tagen ? "#ff6b6b" : f}"/>
+      <path d="M20 62 a30 32 0 0 1 60 0 v14 a6 6 0 0 1 -6 6 h-48 a6 6 0 0 1 -6 -6z" fill="${f}"/>
+      <rect x="28" y="40" width="44" height="26" rx="13" fill="${v}"/>
+      ${tagen ? '<path d="M36 46 q6 -4 12 -2" stroke="#ffffffaa" stroke-width="4" fill="none" stroke-linecap="round"/>' : ''}
+      <rect x="16" y="80" width="68" height="10" rx="5" fill="${f}"/>
+    </svg>`;
+  }
+  function medaljRad() {
+    return `<div class="medaljer">${MEDALJER.map(m => {
+      const t = tagna.includes(m.niva);
+      return `<div class="medalj${t ? "" : " las"}">${hjalm(m.farg, 54, t)}<span>${t ? m.namn : "Nivå " + m.niva}</span></div>`;
+    }).join("")}</div>`;
+  }
+
   let skepp, mark, platta, stjarnor, partiklar = [];
   const tangent = { gas: false, vanster: false, hoger: false };
 
   stjarnor = Array.from({ length: 140 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.6 + .3 }));
 
+  // Svårighet per nivå (inga slumpade avstånd – bara sidan och terrängen slumpas)
+  // Allt slutar öka vid nivå 18 (max gravitation). Testat med autopilot: alla nivåer går att klara.
+  const gravitation = n => Math.min(40, 22 + n);
+  const forbrukning = n => 9 + Math.min(n, 18) / 3;        // bränsle per sekund gas
+  const plattBreddFor = n => Math.max(70, 160 - n * 8);
+  const fallhojdFor = n => Math.min(300, 220 + n * 5);     // höjd ner till plattan
+  const sidledFor = n => Math.min(260, 40 + n * 12);       // avstånd i sidled till plattans mitt
+
   function nyBana() {
-    const plattBredd = Math.max(70, 160 - niva * 12);
-    const steg = 25, punkter = [];
-    const plattStart = Math.floor((0.15 + Math.random() * 0.6) * W / steg) * steg;
-    let y = H - 120 - Math.random() * 80;
-    for (let x = 0; x <= W; x += steg) {
-      if (x > plattStart && x <= plattStart + plattBredd) {
-        punkter.push({ x, y: punkter[punkter.length - 1].y });
-      } else {
-        const ojamnhet = 30 + niva * 8;
-        y += (Math.random() - 0.5) * ojamnhet * 2;
-        y = Math.max(H - 260 - niva * 10, Math.min(H - 40, y));
-        punkter.push({ x, y });
-      }
-    }
-    const py = punkter.find(p => p.x === plattStart + steg).y;
-    platta = { x1: plattStart, x2: plattStart + plattBredd, y: py };
-    mark = punkter;
-    skepp = {
-      x: 80 + Math.random() * (W - 160), y: 70,
-      vx: (Math.random() - 0.5) * (10 + niva * 6), vy: 0,
-      vinkel: 0, bransle: 100, gasar: false
-    };
+    const bredd = plattBreddFor(niva), halv = bredd / 2;
+    const fall = fallhojdFor(niva), sida = sidledFor(niva);
+    const sy = 70, py = sy + 16 + fall;
+    // välj åt vilket håll plattan ligger (påverkar inte svårigheten)
+    const kant = 40 + halv;
+    const passar = r => { const lo = Math.max(80, kant - r * sida), hi = Math.min(W - 80, W - kant - r * sida); return lo <= hi ? [lo, hi] : null; };
+    let r = Math.random() < .5 ? -1 : 1;
+    let iv = passar(r); if (!iv) { r = -r; iv = passar(r); }
+    const sx = iv[0] + Math.random() * (iv[1] - iv[0]);
+    const mitt = sx + r * sida;
+    platta = { x1: mitt - halv, x2: mitt + halv, y: py };
+
+    // terräng: slumpad men aldrig i vägen precis bredvid plattan
+    const steg = 25, xs = [];
+    for (let x = 0; x <= W; x += steg) if (x < platta.x1 || x > platta.x2) xs.push(x);
+    xs.push(platta.x1, platta.x2); xs.sort((a, b) => a - b);
+    const ojamnhet = 30 + Math.min(niva, 20) * 4;
+    const hogst = py - Math.min(120, niva * 6);
+    let y = py + 20 + Math.random() * 60;
+    mark = xs.map(x => {
+      if (x >= platta.x1 && x <= platta.x2) return { x, y: py };
+      y += (Math.random() - 0.5) * ojamnhet * 2;
+      const nara = x > platta.x1 - 50 && x < platta.x2 + 50;
+      y = Math.max(nara ? py + 4 : hogst, Math.min(H - 40, y));
+      return { x, y };
+    });
+    skepp = { x: sx, y: sy, vx: 0, vy: 0, vinkel: 0, bransle: 100, gasar: false };
     partiklar = [];
   }
 
@@ -135,7 +182,7 @@
 
   // ---------- Fysik ----------
   function uppdatera(dt) {
-    const g = 22 + niva * 3;
+    const g = gravitation(niva);
     const s = skepp;
     if (tangent.vanster) s.vinkel -= 2.6 * dt;
     if (tangent.hoger) s.vinkel += 2.6 * dt;
@@ -144,7 +191,7 @@
       const kraft = 58;
       s.vx += Math.sin(s.vinkel) * kraft * dt;
       s.vy -= Math.cos(s.vinkel) * kraft * dt;
-      s.bransle = Math.max(0, s.bransle - (9 + niva) * dt);
+      s.bransle = Math.max(0, s.bransle - forbrukning(niva) * dt);
       for (let i = 0; i < 3; i++) partiklar.push({
         x: s.x - Math.sin(s.vinkel) * 18, y: s.y + Math.cos(s.vinkel) * 18,
         vx: -Math.sin(s.vinkel + (Math.random() - .5) * .5) * 120 + s.vx,
@@ -171,8 +218,11 @@
   function landat() {
     lage = "landat";
     const klar = niva; niva++; spara();
+    const ny = MEDALJER.find(m => m.niva === klar && !tagna.includes(m.niva));
+    if (ny) { tagna.push(ny.niva); sparaMedaljer(); }
     for (let i = 0; i < 40; i++) partiklar.push({ x: skepp.x, y: skepp.y, vx: (Math.random() - .5) * 200, vy: -Math.random() * 180, liv: 1.2, max: 1.2, farg: "120,255,160" });
-    visa("Snyggt landat! 🎉", `Nivå ${klar} klar. Bränsle kvar: ${Math.round(skepp.bransle)}%`, "Nästa nivå");
+    if (ny) visa(`Ny medalj: ${ny.namn}!`, `Nivå ${klar} klar. ${ny.text}`, "Nästa nivå", hjalm(ny.farg, 120, true) + medaljRad());
+    else visa("Snyggt landat! 🎉", `Nivå ${klar} klar. Bränsle kvar: ${Math.round(skepp.bransle)}%`, "Nästa nivå");
   }
   function krasch(orsak) {
     lage = "krasch";
@@ -240,7 +290,9 @@
 
   // ---------- Meddelanden ----------
   const med = document.getElementById("meddelande");
-  function visa(rubrik, text, knapp) {
+  const elExtra = document.getElementById("extra");
+  function visa(rubrik, text, knapp, extra) {
+    elExtra.innerHTML = extra || "";
     document.getElementById("rubrik").textContent = rubrik;
     document.getElementById("text").textContent = text;
     document.getElementById("tips").style.display = "none";
@@ -252,6 +304,7 @@
   function startMeny() {
     if (niva > 1) document.getElementById("start").textContent = `Fortsätt på nivå ${niva}`;
     omstart.style.display = niva > 1 ? "" : "none";
+    elExtra.innerHTML = tagna.length ? medaljRad() : "";
   }
   startMeny();
   document.getElementById("start").addEventListener("click", () => {

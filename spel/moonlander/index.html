@@ -66,6 +66,13 @@
   .stat { font-size: 17px; color: #e5e7f2; margin: -6px 0 18px; }
   .stat small { display: block; font-size: 13px; color: #8a8db0; margin-top: 3px; }
   .tips { font-size: 15px !important; color: #9a9dc0 !important; }
+  @media (max-width: 520px) {
+    .instrument { gap: 10px; padding: 6px 12px; }
+    .instrument svg { width: 96px; height: 59px; }
+    .staplar { width: 150px; }
+    .knapp { width: 78px; height: 78px; font-size: 32px; }
+    .knapp.gas { width: 92px; height: 92px; }
+  }
   @media not (any-pointer: coarse) { .knappar { display: none; } }
 </style>
 </head>
@@ -373,14 +380,24 @@
     elSido.style.background = Math.abs(skepp.vx) < SAKER_SIDO ? "#fff" : "#ff6b6b";
   }
 
-  // instrumentpanelen: under landskapet om det finns plats, annars längst ner mellan knapparna
-  const elInstr = document.getElementById("instrument");
+  // Instrumentpanelen ligger några pixlar under bergens bas. Om panelen inte får plats mellan
+  // landskapet och knapparna flyttas landskapet upp. Går inte det heller (liggande skärm)
+  // läggs panelen längst ner mellan knapparna.
+  const elInstr = document.getElementById("instrument"), elKnappar = document.querySelector(".knappar");
   function placeraInstrument() {
-    const pek = matchMedia("(any-pointer: coarse)").matches;
-    const ph = elInstr.offsetHeight || 100, kontroller = pek ? 140 : 0;
-    const varldNed = offY + H * skala;
-    if (varldNed + 8 + ph <= innerHeight - kontroller - 8) { elInstr.style.top = varldNed + 8 + "px"; elInstr.style.bottom = ""; }
-    else { elInstr.style.top = ""; elInstr.style.bottom = "max(16px, env(safe-area-inset-bottom))"; }
+    const ph = elInstr.offsetHeight || 100, hojd = H * skala;
+    const kr = elKnappar.getBoundingClientRect();
+    const golv = kr.height > 0 ? kr.top - 8 : innerHeight - 8;
+    const hudNed = 60;                                   // plats för hem-knapp och nivå
+    const centrerad = (innerHeight - hojd) / 2;
+    const maxOff = golv - ph - 4 - hojd;
+    if (maxOff >= Math.min(hudNed, centrerad)) {
+      offY = Math.min(centrerad, maxOff);
+      elInstr.style.top = offY + hojd + 4 + "px"; elInstr.style.bottom = "";
+    } else {
+      offY = centrerad;
+      elInstr.style.top = ""; elInstr.style.bottom = "max(16px, env(safe-area-inset-bottom))";
+    }
   }
   addEventListener("resize", placeraInstrument); placeraInstrument();
 

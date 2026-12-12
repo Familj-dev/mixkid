@@ -19,6 +19,25 @@
     display: flex; gap: 10px; align-items: center; pointer-events: none; font-size: 16px; }
   .hud .ruta { background: #ffffff14; border-radius: 12px; padding: 8px 12px; backdrop-filter: blur(4px); }
   .hud a { pointer-events: auto; color: #fff; text-decoration: none; background: #ffffff22; border-radius: 12px; padding: 8px 14px; }
+  .instrument { position: fixed; left: 50%; transform: translateX(-50%); display: flex; gap: 14px; align-items: center;
+    background: #0b0e22cc; border: 1px solid #ffffff22; border-radius: 18px; padding: 8px 16px; pointer-events: none; backdrop-filter: blur(4px); }
+  .instrument .etikett { font-size: 13px; color: #c9cbe0; }
+  .matare { text-align: center; } .matare .etikett { margin-top: -2px; }
+  .staplar { display: flex; flex-direction: column; gap: 4px; width: 170px; }
+  .tank { position: relative; height: 16px; background: #ffffff1c; border-radius: 8px; margin-top: 12px; }
+  .tank i { display: block; height: 100%; border-radius: 8px; background: #4ade80; width: 100%; }
+  .krav { position: absolute; top: -15px; transform: translateX(-50%); font-size: 10px; color: #fde047; white-space: nowrap; }
+  .krav::after { content: ""; position: absolute; left: 50%; top: 13px; width: 2px; height: 18px; margin-left: -1px; background: #fde047; }
+  .krav.under { top: 18px; } .krav.under::after { top: -18px; }
+  .tank { margin-bottom: 12px; }
+  .sidled { position: relative; height: 10px; background: #ffffff1c; border-radius: 5px; }
+  .sidled .zon { position: absolute; left: 35%; width: 30%; top: 0; bottom: 0; background: #4ade8033; border-radius: 5px; }
+  .sidled i { position: absolute; top: -2px; width: 6px; height: 14px; margin-left: -3px; border-radius: 3px; background: #fff; left: 50%; }
+  .lank { background: none !important; color: #8a8db0 !important; font-size: 14px !important; font-weight: 400 !important; text-decoration: underline; padding: 14px 0 0 !important; }
+  .fraga { display: none; margin-top: 12px; font-size: 15px; color: #e5e7f2; line-height: 1.4; }
+  .fraga button { font-size: 16px !important; padding: 10px 18px !important; margin-top: 10px; }
+  .fraga .nej { background: #3a3e5c !important; } .fraga .ja { background: #ef4444 !important; }
+  .hogsta { font-size: 15px; color: #c9cbe0; margin: -6px 0 12px; }
   .bransle { width: 110px; height: 10px; background: #ffffff22; border-radius: 6px; overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 6px; }
   .bransle i { display: block; height: 100%; background: #4ade80; width: 100%; }
   .bra { color: #4ade80; } .farlig { color: #ff6b6b; }
@@ -56,8 +75,25 @@
 <div class="hud">
   <a href="../../">⌂</a>
   <div class="ruta">Nivå <b id="niva">1</b></div>
-  <div class="ruta">Bränsle <span class="bransle"><i id="bransle"></i></span></div>
-  <div class="ruta">Fart <b id="fart">0</b></div>
+</div>
+
+<div class="instrument" id="instrument">
+  <div class="matare">
+    <svg viewBox="0 0 120 74" width="120" height="74" aria-hidden="true">
+      <path d="M12 64 A48 48 0 0 1 108 64" fill="none" stroke="#ffffff1c" stroke-width="10"/>
+      <path id="gronBage" fill="none" stroke="#4ade80" stroke-width="10"/>
+      <path id="rodBage" fill="none" stroke="#ff6b6b" stroke-width="10"/>
+      <line id="nal" x1="60" y1="64" x2="60" y2="22" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="60" cy="64" r="6" fill="#fff"/>
+    </svg>
+    <div class="etikett">Fallfart <b id="fart">0</b></div>
+  </div>
+  <div class="staplar">
+    <div class="etikett">Bränsle</div>
+    <div class="tank"><i id="bransle"></i><span class="krav" id="krav3">3★</span><span class="krav under" id="krav2">2★</span></div>
+    <div class="etikett">Sidled</div>
+    <div class="sidled"><span class="zon"></span><i id="sido"></i></div>
+  </div>
 </div>
 
 <div class="knappar">
@@ -77,6 +113,13 @@
     <div id="statistik"></div>
     <button id="start">Starta</button>
     <div style="margin-top:12px"><button id="omstart">Börja om från nivå 1</button></div>
+    <div id="nollstall-ruta">
+      <button class="lank" id="nollstall">Nollställ statistik</button>
+      <div class="fraga" id="fraga">
+        Vill du verkligen nollställa? Landningar, försök, stjärnor och högsta nivå raderas.<br>
+        <button class="nej" id="avbryt">Avbryt</button> <button class="ja" id="jaNollstall">Ja, nollställ</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -114,8 +157,9 @@
   ];
   let tagna = [];
   try { tagna = JSON.parse(localStorage.getItem("moonlander-medaljer")) || []; } catch (e) {}
-  let stat = { landningar: 0, forsok: 0, stjarnor: 0 };
+  let stat = { landningar: 0, forsok: 0, stjarnor: 0, hogsta: 0 };
   try { Object.assign(stat, JSON.parse(localStorage.getItem("moonlander-stat")) || {}); } catch (e) {}
+  if (!stat.hogsta) stat.hogsta = Math.max(0, niva - 1);
   const sparaStat = () => { try { localStorage.setItem("moonlander-stat", JSON.stringify(stat)); } catch (e) {} };
   const stjarnRad = n => `<div class="stjarnor">${"★".repeat(n)}<span>${"★".repeat(3 - n)}</span></div>`;
   const statRad = () => `<div class="stat">Du har klarat <b>${stat.landningar}</b> landningar · ⭐ ${stat.stjarnor}<small>av ${stat.forsok} försök</small></div>`;
@@ -148,7 +192,7 @@
   const MAXNIVA = 28;
   const m = n => Math.min(n, MAXNIVA);
   const gravitation = n => 22 + m(n);
-  const forbrukning = n => 9 + m(n) / 3;                       // bränsle per sekund gas
+  const forbrukning = n => 0.9 * (9 + m(n) / 3);               // bränsle per sekund gas (10 % snålare)
   const plattBreddFor = n => 160 - 80 * (m(n) - 1) / (MAXNIVA - 1); // 160 → 80
   const fallhojdFor = n => Math.min(300, 220 + n * 5);         // höjd ner till plattan
   const sidledFor = n => Math.min(260, 40 + n * 12);           // avstånd i sidled till plattans mitt
@@ -237,7 +281,7 @@
     lage = "landat";
     const klar = niva; niva++; spara();
     const st = stjarnorFor(klar, skepp.bransle);
-    stat.landningar++; stat.forsok++; stat.stjarnor += st; sparaStat();
+    stat.landningar++; stat.forsok++; stat.stjarnor += st; stat.hogsta = Math.max(stat.hogsta, klar); sparaStat();
     const ny = MEDALJER.find(m => m.niva === klar && !tagna.includes(m.niva));
     if (ny) { tagna.push(ny.niva); sparaMedaljer(); }
     for (let i = 0; i < 40; i++) partiklar.push({ x: skepp.x, y: skepp.y, vx: (Math.random() - .5) * 200, vy: -Math.random() * 180, liv: 1.2, max: 1.2, farg: "120,255,160" });
@@ -303,13 +347,42 @@
 
   // ---------- HUD ----------
   const elNiva = document.getElementById("niva"), elBr = document.getElementById("bransle"), elFart = document.getElementById("fart");
+  const elNal = document.getElementById("nal"), elSido = document.getElementById("sido");
+  const elKrav3 = document.getElementById("krav3"), elKrav2 = document.getElementById("krav2");
+  const MAXFART = 120;                          // mätarens skala
+  const punkt = (v, r) => { const a = Math.PI * (1 - v / MAXFART); return [60 + r * Math.cos(a), 64 - r * Math.sin(a)]; };
+  const bage = (fran, till) => { const [x1, y1] = punkt(fran, 48), [x2, y2] = punkt(till, 48); return `M${x1} ${y1} A48 48 0 0 1 ${x2} ${y2}`; };
+  document.getElementById("gronBage").setAttribute("d", bage(0, SAKER_FART));
+  document.getElementById("rodBage").setAttribute("d", bage(SAKER_FART, MAXFART));
+  function kravMarkeringar() {
+    const k = kravFor(niva);
+    elKrav3.style.left = k + "%"; elKrav2.style.left = k / 2 + "%";
+    elKrav3.style.display = elKrav2.style.display = k >= 1 ? "" : "none";
+  }
   function hud() {
     elNiva.textContent = niva;
     elBr.style.width = skepp.bransle + "%";
     elBr.style.background = skepp.bransle > 30 ? "#4ade80" : skepp.bransle > 10 ? "#facc15" : "#ff6b6b";
-    elFart.textContent = Math.round(Math.max(0, skepp.vy));
-    elFart.className = skepp.vy < SAKER_FART && Math.abs(skepp.vx) < SAKER_SIDO ? "bra" : "farlig";
+    const fall = Math.max(0, skepp.vy);
+    elFart.textContent = Math.round(fall);
+    elFart.className = fall < SAKER_FART ? "bra" : "farlig";
+    const [nx, ny] = punkt(Math.min(fall, MAXFART), 40);
+    elNal.setAttribute("x2", nx); elNal.setAttribute("y2", ny);
+    const sx = Math.max(-1, Math.min(1, skepp.vx / (SAKER_SIDO / 0.3)));   // gröna zonen = ±30
+    elSido.style.left = 50 + sx * 50 + "%";
+    elSido.style.background = Math.abs(skepp.vx) < SAKER_SIDO ? "#fff" : "#ff6b6b";
   }
+
+  // instrumentpanelen: under landskapet om det finns plats, annars längst ner mellan knapparna
+  const elInstr = document.getElementById("instrument");
+  function placeraInstrument() {
+    const pek = matchMedia("(any-pointer: coarse)").matches;
+    const ph = elInstr.offsetHeight || 100, kontroller = pek ? 140 : 0;
+    const varldNed = offY + H * skala;
+    if (varldNed + 8 + ph <= innerHeight - kontroller - 8) { elInstr.style.top = varldNed + 8 + "px"; elInstr.style.bottom = ""; }
+    else { elInstr.style.top = ""; elInstr.style.bottom = "max(16px, env(safe-area-inset-bottom))"; }
+  }
+  addEventListener("resize", placeraInstrument); placeraInstrument();
 
   // ---------- Meddelanden ----------
   const med = document.getElementById("meddelande");
@@ -322,22 +395,30 @@
     document.getElementById("text").textContent = text;
     document.getElementById("tips").style.display = "none";
     document.getElementById("start").textContent = knapp;
-    omstart.style.display = "none";
+    omstart.style.display = "none"; elNollRuta.style.display = "none";
     setTimeout(() => med.classList.add("syns"), 900);
   }
   const omstart = document.getElementById("omstart");
   function startMeny() {
     if (niva > 1) document.getElementById("start").textContent = `Fortsätt på nivå ${niva}`;
     omstart.style.display = niva > 1 ? "" : "none";
-    elExtra.innerHTML = tagna.length ? medaljRad() : "";
+    elExtra.innerHTML = (tagna.length ? medaljRad() : "") + (stat.hogsta ? `<div class="hogsta">Högsta nivå: <b>${stat.hogsta}</b></div>` : "");
     elStat.innerHTML = stat.forsok ? statRad() : "";
+    elNollRuta.style.display = stat.forsok ? "" : "none";
+    elFraga.style.display = "none"; elNoll.style.display = "";
   }
+  const elNollRuta = document.getElementById("nollstall-ruta"), elNoll = document.getElementById("nollstall"), elFraga = document.getElementById("fraga");
+  elNoll.addEventListener("click", () => { elFraga.style.display = "block"; elNoll.style.display = "none"; });
+  document.getElementById("avbryt").addEventListener("click", () => { elFraga.style.display = "none"; elNoll.style.display = ""; });
+  document.getElementById("jaNollstall").addEventListener("click", () => {
+    stat = { landningar: 0, forsok: 0, stjarnor: 0, hogsta: 0 }; sparaStat(); startMeny();
+  });
   startMeny();
   document.getElementById("start").addEventListener("click", () => {
-    nyBana(); lage = "spel"; med.classList.remove("syns");
+    nyBana(); kravMarkeringar(); lage = "spel"; med.classList.remove("syns");
   });
   omstart.addEventListener("click", () => {
-    niva = 1; spara(); nyBana(); lage = "spel"; med.classList.remove("syns");
+    niva = 1; spara(); nyBana(); kravMarkeringar(); lage = "spel"; med.classList.remove("syns");
   });
 
   // ---------- Kontroller ----------
@@ -360,7 +441,7 @@
   document.addEventListener("gesturestart", e => e.preventDefault());
 
   // ---------- Loop ----------
-  nyBana();
+  nyBana(); kravMarkeringar();
   let senast = performance.now();
   function loop(nu) {
     const dt = Math.min(0.05, (nu - senast) / 1000); senast = nu;

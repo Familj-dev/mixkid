@@ -123,7 +123,7 @@
     <div id="nollstall-ruta">
       <button class="lank" id="nollstall">Nollställ statistik</button>
       <div class="fraga" id="fraga">
-        Vill du verkligen nollställa? Landningar, försök, stjärnor och högsta nivå raderas.<br>
+        Vill du verkligen nollställa allt? Medaljer, stjärnor, landningar, försök och högsta nivå raderas och du börjar om på nivå 1.<br>
         <button class="nej" id="avbryt">Avbryt</button> <button class="ja" id="jaNollstall">Ja, nollställ</button>
       </div>
     </div>
@@ -289,12 +289,14 @@
     const klar = niva; niva++; spara();
     const st = stjarnorFor(klar, skepp.bransle);
     stat.landningar++; stat.forsok++; stat.stjarnor += st; stat.hogsta = Math.max(stat.hogsta, klar); sparaStat();
-    const ny = MEDALJER.find(m => m.niva === klar && !tagna.includes(m.niva));
-    if (ny) { tagna.push(ny.niva); sparaMedaljer(); }
+    // medaljen visas varje gång man klarar nivån, även om man redan har den
+    const ny = MEDALJER.find(m => m.niva === klar);
+    const forsta = ny && !tagna.includes(ny.niva);
+    if (forsta) { tagna.push(ny.niva); sparaMedaljer(); }
     for (let i = 0; i < 40; i++) partiklar.push({ x: skepp.x, y: skepp.y, vx: (Math.random() - .5) * 200, vy: -Math.random() * 180, liv: 1.2, max: 1.2, farg: "120,255,160" });
     const behov = Math.ceil(st === 1 ? kravFor(klar) / 2 : kravFor(klar));
     const tips = st < 3 ? ` Spara ${behov} % för ${st + 1} stjärnor.` : "";
-    if (ny) visa(`Ny medalj: ${ny.namn}!`, `Nivå ${klar} klar. ${ny.text}`, "Nästa nivå", hjalm(ny.farg, 120, true) + stjarnRad(st) + medaljRad(), statRad());
+    if (ny) visa(forsta ? `Ny medalj: ${ny.namn}!` : `Medalj: ${ny.namn}! 🎖️`, `Nivå ${klar} klar. ${ny.text}`, "Nästa nivå", hjalm(ny.farg, 120, true) + stjarnRad(st) + medaljRad(), statRad());
     else visa("Snyggt landat! 🎉", `Nivå ${klar} klar. Bränsle kvar: ${Math.round(skepp.bransle)}%.${tips}`, "Nästa nivå", stjarnRad(st), statRad());
   }
   function krasch(orsak) {
@@ -421,14 +423,18 @@
     omstart.style.display = niva > 1 ? "" : "none";
     elExtra.innerHTML = (tagna.length ? medaljRad() : "") + (stat.hogsta ? `<div class="hogsta">Högsta nivå: <b>${stat.hogsta}</b></div>` : "");
     elStat.innerHTML = stat.forsok ? statRad() : "";
-    elNollRuta.style.display = stat.forsok ? "" : "none";
+    elNollRuta.style.display = stat.forsok || tagna.length || niva > 1 ? "" : "none";
     elFraga.style.display = "none"; elNoll.style.display = "";
   }
   const elNollRuta = document.getElementById("nollstall-ruta"), elNoll = document.getElementById("nollstall"), elFraga = document.getElementById("fraga");
   elNoll.addEventListener("click", () => { elFraga.style.display = "block"; elNoll.style.display = "none"; });
   document.getElementById("avbryt").addEventListener("click", () => { elFraga.style.display = "none"; elNoll.style.display = ""; });
   document.getElementById("jaNollstall").addEventListener("click", () => {
-    stat = { landningar: 0, forsok: 0, stjarnor: 0, hogsta: 0 }; sparaStat(); startMeny();
+    stat = { landningar: 0, forsok: 0, stjarnor: 0, hogsta: 0 }; sparaStat();
+    tagna = []; sparaMedaljer();
+    niva = 1; spara();
+    document.getElementById("start").textContent = "Starta";
+    startMeny();
   });
   startMeny();
   document.getElementById("start").addEventListener("click", () => {

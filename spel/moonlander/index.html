@@ -152,11 +152,11 @@
   const plattBreddFor = n => 160 - 80 * (m(n) - 1) / (MAXNIVA - 1); // 160 → 80
   const fallhojdFor = n => Math.min(300, 220 + n * 5);         // höjd ner till plattan
   const sidledFor = n => Math.min(260, 40 + n * 12);           // avstånd i sidled till plattans mitt
-  // Bränsle kvar för autopiloten per nivå – grund för stjärnorna
-  const PAR = [84,83,81,79,77,76,73,72,69,65,64,61,57,53,49,46,43,39,36,32,28,24,25,19,16,12,8,0];
+  // Stjärnor: kravet på kvarvarande bränsle sjunker med svårigheten (60 % på nivå 1 → 0 % på nivå 28)
+  const kravFor = n => 60 * Math.pow(1 - (m(n) - 1) / (MAXNIVA - 1), 1.5);
   function stjarnorFor(n, bransle) {
-    const par = PAR[m(n) - 1];
-    return bransle >= par * 0.7 ? 3 : bransle >= par * 0.35 ? 2 : 1;
+    const k = kravFor(n);
+    return bransle >= k ? 3 : bransle >= k / 2 ? 2 : 1;
   }
 
   function nyBana() {
@@ -241,7 +241,8 @@
     const ny = MEDALJER.find(m => m.niva === klar && !tagna.includes(m.niva));
     if (ny) { tagna.push(ny.niva); sparaMedaljer(); }
     for (let i = 0; i < 40; i++) partiklar.push({ x: skepp.x, y: skepp.y, vx: (Math.random() - .5) * 200, vy: -Math.random() * 180, liv: 1.2, max: 1.2, farg: "120,255,160" });
-    const tips = st < 3 ? " Spara mer bränsle för fler stjärnor." : "";
+    const behov = Math.ceil(st === 1 ? kravFor(klar) / 2 : kravFor(klar));
+    const tips = st < 3 ? ` Spara ${behov} % för ${st + 1} stjärnor.` : "";
     if (ny) visa(`Ny medalj: ${ny.namn}!`, `Nivå ${klar} klar. ${ny.text}`, "Nästa nivå", hjalm(ny.farg, 120, true) + stjarnRad(st) + medaljRad(), statRad());
     else visa("Snyggt landat! 🎉", `Nivå ${klar} klar. Bränsle kvar: ${Math.round(skepp.bransle)}%.${tips}`, "Nästa nivå", stjarnRad(st), statRad());
   }

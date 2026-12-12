@@ -6,3 +6,4 @@ Familjens samling av spel och lärospel. Publiceras gratis med GitHub Pages.
 - `apps.js` – listan över appar; lägg till nya här
 - `spel/moonlander/` – Moon Lander
 - `spel/snake/` – Snake
+- `uppdatera.js` – dra ner för att ladda om senaste versionen (ingår på alla sidor)

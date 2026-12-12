@@ -122,7 +122,7 @@
     <div id="statistik"></div>
     <button id="start">Starta</button>
     <div style="margin-top:12px"><button id="omstart">Börja om från nivå 1</button></div>
-    <div class="version">Version 2026-12-12 c</div>
+    <div class="version">Version 2026-12-12 d</div>
     <div id="nollstall-ruta">
       <button class="lank" id="nollstall">Nollställ statistik</button>
       <div class="fraga" id="fraga">
@@ -163,7 +163,7 @@
     { niva: 7,  namn: "Testpilot",      farg: "#c5ccd8", text: "Du styr i sidled: luta, gasa och räta upp i tid." },
     { niva: 12, namn: "Månpilot",       farg: "#fbbf24", text: "Tyngre gravitation, smalare platta – och du klarar det ändå." },
     { niva: 18, namn: "Kapten",         farg: "#38bdf8", text: "Du sparar bränsle och bromsar precis lagom sent." },
-    { niva: 28, namn: "Månens mästare", farg: "#c084fc", text: "Högsta nivån – svårare än så här går det inte! 🌕" }
+    { niva: 30, namn: "Månens mästare", farg: "#c084fc", text: "Högsta nivån – svårare än så här går det inte! 🌕" }
   ];
   let tagna = [];
   try { tagna = JSON.parse(localStorage.getItem("moonlander-medaljer")) || []; } catch (e) {}
@@ -198,15 +198,15 @@
   stjarnor = Array.from({ length: 140 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.6 + .3 }));
 
   // Svårighet per nivå (inga slumpade avstånd – bara sidan och terrängen slumpas)
-  // Svårigheten ökar till MAXNIVA – sista nivån som (med autopilot) går att klara. Därefter oförändrat.
-  const MAXNIVA = 28;
+  // Svårigheten ökar till MAXNIVA, därefter oförändrat. Autopiloten klarar 29; 30 kräver i princip perfekt flygning.
+  const MAXNIVA = 30;
   const m = n => Math.min(n, MAXNIVA);
   const gravitation = n => 22 + m(n);
   const forbrukning = n => 0.9 * (9 + m(n) / 3);               // bränsle per sekund gas (10 % snålare)
   const plattBreddFor = n => 160 - 80 * (m(n) - 1) / (MAXNIVA - 1); // 160 → 80
   const fallhojdFor = n => Math.min(300, 220 + n * 5);         // höjd ner till plattan
   const sidledFor = n => Math.min(260, 40 + n * 12);           // avstånd i sidled till plattans mitt
-  // Stjärnor: kravet på kvarvarande bränsle sjunker med svårigheten (60 % på nivå 1 → 0 % på nivå 28)
+  // Stjärnor: kravet på kvarvarande bränsle sjunker med svårigheten (60 % på nivå 1 → 0 % på nivå 30)
   const kravFor = n => 60 * Math.pow(1 - (m(n) - 1) / (MAXNIVA - 1), 1.5);
   function stjarnorFor(n, bransle) {
     const k = kravFor(n);

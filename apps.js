@@ -22,6 +22,15 @@ window.APPAR = [
     beskrivning: "Vrid och flytta blocken så att de fyller hela rader."
   },
   {
+    namn: "Snake",
+    adress: "spel/snake/",
+    kategori: "Spel",
+    for: ["barn", "vuxen"],
+    taggar: ["orm", "klassiker", "reaktion"],
+    ikon: "🐍",
+    beskrivning: "Klassiska ormspelet – ät äpplen, väx och undvik väggarna."
+  },
+  {
     namn: "Matteläraren",
     adress: "larospel/mattelararen/",
     kategori: "Lärospel",

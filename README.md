@@ -7,3 +7,4 @@ Familjens samling av spel och lärospel. Publiceras gratis med GitHub Pages.
 - `spel/moonlander/` – Moon Lander
 - `spel/snake/` – Snake
 - `uppdatera.js` – dra ner för att ladda om senaste versionen (ingår på alla sidor)
+- `spel/bollfangaren/` – Bollfångaren (i stil med JezzBall)

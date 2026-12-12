@@ -31,6 +31,15 @@ window.APPAR = [
     beskrivning: "Klassiska ormspelet – ät äpplen, väx och undvik väggarna."
   },
   {
+    namn: "Bollfångaren",
+    adress: "spel/bollfangaren/",
+    kategori: "Spel",
+    for: ["barn", "vuxen"],
+    taggar: ["bollar", "klassiker", "jezzball", "strategi"],
+    ikon: "🔴",
+    beskrivning: "Bygg väggar och stäng in de studsande bollarna – fyll 75 % av planen."
+  },
+  {
     namn: "Matteläraren",
     adress: "larospel/mattelararen/",
     kategori: "Lärospel",

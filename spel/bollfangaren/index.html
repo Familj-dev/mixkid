@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="../../ikon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Bollfångaren">
+<title>Bollfångaren</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: dark;
+  --ink:#0d1922;
+  --panel:#142532;
+  --line:#1e3445;
+  --text:#e7eff3;
+  --muted:#8098a8;
+  --accent:#ffb000;
+  --cool:#4fd1d9;
+  --display:"Chakra Petch","Trebuchet MS",sans-serif;
+  --body:"IBM Plex Sans",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:var(--ink);color:var(--text);font-family:var(--body);
+  touch-action:manipulation;-webkit-user-select:none;user-select:none;
+  -webkit-tap-highlight-color:transparent;overflow:hidden;
+}
+.app{height:100%;margin:0 auto;padding:12px 16px 14px;display:flex;flex-direction:column;gap:10px;max-width:1100px}
+header{display:flex;align-items:center;gap:12px}
+h1{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:.14em;margin:0;text-transform:uppercase;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+h1 span{color:var(--accent)}
+.btn{
+  font-family:var(--display);font-weight:500;font-size:13px;letter-spacing:.1em;text-transform:uppercase;
+  background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:6px;
+  padding:7px 12px;cursor:pointer;text-decoration:none;
+}
+.btn:hover{color:var(--text);border-color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;max-width:640px;width:100%;margin:0 auto}
+.stat{background:var(--panel);border-radius:6px;padding:6px 8px;min-width:0}
+.stat b{display:block;font-weight:500;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);white-space:nowrap;overflow:hidden}
+.stat i{display:block;font-style:normal;font-family:var(--display);font-weight:700;font-size:18px;font-variant-numeric:tabular-nums;line-height:1.25;white-space:nowrap}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:4px;overflow:hidden;position:relative}
+.bar s{position:absolute;left:0;top:0;bottom:0;background:var(--accent);text-decoration:none;width:0}
+.bar u{position:absolute;left:75%;top:-2px;bottom:-2px;width:2px;background:var(--text);opacity:.6}
+
+.well{flex:1;min-height:0;position:relative}
+.stage{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+#board{display:block;touch-action:none;border-radius:4px;cursor:crosshair}
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  background:rgba(10,20,28,.85);border-radius:4px;text-align:center;padding:16px;
+}
+.overlay[hidden]{display:none}
+.overlay h2{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:.12em;text-transform:uppercase;margin:0}
+.overlay p{margin:0;color:var(--muted);font-size:14px;max-width:320px;line-height:1.45}
+.go{
+  font-family:var(--display);font-weight:700;font-size:16px;letter-spacing:.12em;text-transform:uppercase;
+  background:var(--accent);color:#1a1200;border:0;border-radius:6px;padding:12px 26px;cursor:pointer;
+}
+.controls{display:flex;justify-content:center;gap:10px;align-items:center}
+.dir{
+  display:flex;align-items:center;gap:10px;height:52px;padding:0 18px;border-radius:10px;
+  border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer;
+  font-family:var(--display);font-size:15px;letter-spacing:.08em;text-transform:uppercase;
+}
+.dir svg{width:30px;height:30px;fill:none;stroke:var(--accent);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.dir.v svg{transform:rotate(90deg)}
+.keys{margin:0;font-size:12px;color:var(--muted);text-align:center}
+@media (hover:none){.keys{display:none}}
+@media (max-width:480px){.stat i{font-size:15px}.stat b{font-size:9px;letter-spacing:.06em}}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.version{position:fixed;right:10px;bottom:6px;font-size:11px;color:#4b6474}
+</style>
+<script src="../../uppdatera.js" data-zon="topp" defer></script>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a class="btn" href="../../" aria-label="Till familjesidan">⌂</a>
+    <h1>Boll<span>fångaren</span></h1>
+    <button class="btn" id="pauseBtn" type="button">Paus</button>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b>Nivå</b><i id="level">1</i></div>
+    <div class="stat"><b>Liv</b><i id="lives">2</i></div>
+    <div class="stat"><b>Fyllt</b><i id="pct">0%</i><div class="bar"><s id="pctBar"></s><u></u></div></div>
+    <div class="stat"><b>Poäng</b><i id="score">0</i></div>
+    <div class="stat"><b>Bäst</b><i id="best">0</i></div>
+  </div>
+
+  <div class="well" id="well">
+    <div class="stage">
+      <canvas id="board"></canvas>
+      <div class="overlay" id="overlay">
+        <h2 id="ovTitle">Bollfångaren</h2>
+        <p id="ovText">Bygg väggar och stäng in bollarna. Fyll 75 % av planen för att klara nivån. Akta så att ingen boll träffar väggen medan den byggs!</p>
+        <button class="go" id="goBtn" type="button">Starta</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="dir" id="dirBtn" type="button" aria-label="Byt väggens riktning">
+      <svg viewBox="0 0 32 32"><path d="M4 16h24"/><path d="M9 11l-5 5 5 5"/><path d="M23 11l5 5-5 5"/></svg>
+      <span id="dirTxt">Vågrät</span>
+    </button>
+  </div>
+  <p class="keys">Klicka för att bygga · högerklick eller mellanslag byter riktning · P paus</p>
+</div>
+<div class="version">Version 2026-12-12 a</div>
+
+<script>
+(function(){
+  const GOAL = 0.75, GROW = 14, BALL_SPEED = 6.5, R = 0.42;
+  const BALL_COLORS = ['#ff6b8b','#7ddc6a','#b98cf0','#4fd1d9','#ffd166','#ff9f43'];
+  const $ = id => document.getElementById(id);
+  const board = $('board'), ctx = board.getContext('2d'), well = $('well'), overlay = $('overlay');
+
+  let W = 36, H = 24, cell = 16;
+  let grid, balls, halves, level = 1, lives = 2, score = 0, status = 'idle', vertical = false;
+  let filledPct = 0, hover = null, flash = [], best = 0;
+  try { best = parseInt(localStorage.getItem('bollfangaren-best') || '0', 10) || 0; } catch(e){}
+
+  /* ---------- level setup ---------- */
+  function pickSize(){
+    const w = well.clientWidth, h = well.clientHeight;
+    const long = 36, short = 24;
+    if (w >= h){ W = long; H = short; } else { W = short; H = long; }
+  }
+  function setupLevel(){
+    pickSize();
+    grid = new Uint8Array(W * H);
+    halves = []; flash = [];
+    balls = [];
+    const n = level + 1;
+    for (let i = 0; i < n; i++){
+      let x, y, ok, tries = 0;
+      do {
+        x = 2 + Math.random() * (W - 4); y = 2 + Math.random() * (H - 4);
+        ok = balls.every(b => Math.hypot(b.x - x, b.y - y) > 2.2);
+      } while (!ok && ++tries < 50);
+      const a = Math.random() < .5 ? 1 : -1, c = Math.random() < .5 ? 1 : -1;
+      const sp = BALL_SPEED * (1 + Math.min(level - 1, 8) * 0.03) / Math.SQRT2;
+      balls.push({ x, y, vx: a * sp, vy: c * sp, col: BALL_COLORS[i % BALL_COLORS.length] });
+    }
+    lives = level + 1;
+    filledPct = 0;
+    resize(); hud();
+  }
+
+  /* ---------- grid helpers ---------- */
+  const solid = (x, y) => x < 0 || y < 0 || x >= W || y >= H || grid[y * W + x] === 1;
+  function overlapsCells(b, test){
+    const x0 = Math.floor(b.x - R), x1 = Math.floor(b.x + R - 1e-6);
+    const y0 = Math.floor(b.y - R), y1 = Math.floor(b.y + R - 1e-6);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (test(x, y)) return true;
+    return false;
+  }
+
+  /* ---------- building walls ---------- */
+  function startWall(cx, cy, vert){
+    if (status !== 'run' || halves.length) return;
+    if (solid(cx, cy)) return;
+    const d = vert ? [0, 1] : [1, 0];
+    halves = [
+      { cells: [[cx, cy]], dx: -d[0], dy: -d[1], prog: 0, state: 'grow', col: '#ff6b5a' },
+      { cells: [], dx: d[0], dy: d[1], ox: cx, oy: cy, prog: 0, state: 'grow', col: '#4f9dff' }
+    ];
+    // second half starts at the neighbouring cell (if that is free)
+    const nx = cx + d[0], ny = cy + d[1];
+    if (solid(nx, ny)) halves[1].state = 'done';
+    else halves[1].cells.push([nx, ny]);
+  }
+
+  function growHalves(dt){
+    for (const h of halves){
+      if (h.state !== 'grow') continue;
+      h.prog += GROW * dt;
+      while (h.prog >= 1 && h.state === 'grow'){
+        h.prog -= 1;
+        const [lx, ly] = h.cells[h.cells.length - 1];
+        const nx = lx + h.dx, ny = ly + h.dy;
+        if (solid(nx, ny)) completeHalf(h);
+        else h.cells.push([nx, ny]);
+      }
+    }
+    if (halves.length && halves.every(h => h.state !== 'grow')) halves = [];
+  }
+
+  function completeHalf(h){
+    const set = h.cells;
+    if (balls.some(b => overlapsCells(b, (x, y) => set.some(c => c[0] === x && c[1] === y)))){ breakHalf(h); return; }
+    h.state = 'done';
+    for (const [x, y] of h.cells) grid[y * W + x] = 1;
+    captureEmptyRegions();
+  }
+
+  /* any area without a ball in it gets filled */
+  function captureEmptyRegions(){
+    const seen = new Uint8Array(W * H), stack = [];
+    for (const b of balls){
+      const bx = Math.min(W - 1, Math.max(0, Math.floor(b.x))), by = Math.min(H - 1, Math.max(0, Math.floor(b.y)));
+      const i = by * W + bx;
+      if (!grid[i] && !seen[i]){ seen[i] = 1; stack.push(i); }
+    }
+    while (stack.length){
+      const i = stack.pop(), x = i % W, y = (i / W) | 0;
+      const nb = [[x+1,y],[x-1,y],[x,y+1],[x,y-1]];
+      for (const [a, c] of nb){
+        if (a < 0 || c < 0 || a >= W || c >= H) continue;
+        const j = c * W + a;
+        if (!grid[j] && !seen[j]){ seen[j] = 1; stack.push(j); }
+      }
+    }
+    // cells still being built by the other half are not captured
+    const building = new Set();
+    for (const h of halves) if (h.state === 'grow') for (const [x, y] of h.cells) building.add(y * W + x);
+    let got = 0;
+    for (let i = 0; i < W * H; i++){
+      if (!grid[i] && !seen[i] && !building.has(i)){ grid[i] = 1; got++; flash.push({ i, t: 0.5 }); }
+    }
+    let filled = 0;
+    for (let i = 0; i < W * H; i++) if (grid[i]) filled++;
+    const gained = filled / (W * H) - filledPct;
+    filledPct = filled / (W * H);
+    score += Math.round(gained * 1000) * level;
+    if (got > 0 && navigator.vibrate) try { navigator.vibrate(30); } catch(e){}
+    hud();
+    if (filledPct >= GOAL) levelDone();
+  }
+
+  /* ---------- balls ---------- */
+  function moveBalls(dt){
+    const steps = Math.ceil(dt * BALL_SPEED * 4);
+    const s = dt / steps;
+    for (let k = 0; k < steps; k++){
+      for (const b of balls){
+        b.x += b.vx * s;
+        if (overlapsCells(b, solid)){ b.x -= b.vx * s; b.vx = -b.vx; }
+        b.y += b.vy * s;
+        if (overlapsCells(b, solid)){ b.y -= b.vy * s; b.vy = -b.vy; }
+        // touching a wall under construction breaks it
+        for (const h of halves){
+          if (h.state !== 'grow') continue;
+          const set = h.cells;
+          if (overlapsCells(b, (x, y) => set.some(c => c[0] === x && c[1] === y))) breakHalf(h);
+        }
+      }
+      // balls bounce off each other
+      for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++){
+        const a = balls[i], c = balls[j], dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy);
+        if (d > 0 && d < R * 2){
+          const nx = dx / d, ny = dy / d, p = (a.vx - c.vx) * nx + (a.vy - c.vy) * ny;
+          if (p > 0){ a.vx -= p * nx; a.vy -= p * ny; c.vx += p * nx; c.vy += p * ny; }
+          // keep the classic diagonal feel: equal speed on both axes
+          for (const q of [a, c]){
+            const sp = Math.hypot(q.vx, q.vy) / Math.SQRT2;
+            q.vx = (q.vx < 0 ? -1 : 1) * sp; q.vy = (q.vy < 0 ? -1 : 1) * sp;
+          }
+        }
+      }
+      if (status !== 'run') return;
+    }
+  }
+
+  function breakHalf(h){
+    h.state = 'broken';
+    for (const [x, y] of h.cells) flash.push({ i: y * W + x, t: 0.4, bad: true });
+    lives--;
+    if (navigator.vibrate) try { navigator.vibrate(150); } catch(e){}
+    hud();
+    if (lives <= 0) gameOver();
+  }
+
+  /* ---------- game flow ---------- */
+  function startGame(){ level = 1; score = 0; setupLevel(); status = 'run'; overlay.hidden = true; last = performance.now(); }
+  function nextLevel(){ level++; setupLevel(); status = 'run'; overlay.hidden = true; last = performance.now(); }
+  function levelDone(){
+    status = 'clear';
+    const bonus = lives * 100 * level;
+    score += bonus; saveBest(); hud();
+    setTimeout(() => show('Nivå ' + level + ' klar!', Math.round(filledPct * 100) + ' % fyllt. Bonus för ' + lives + ' liv kvar: ' + bonus + ' poäng. Nästa nivå har en boll till.', 'Nästa nivå'), 500);
+  }
+  function gameOver(){
+    status = 'over'; saveBest(); hud();
+    setTimeout(() => show('Slut på liv', 'Du kom till nivå ' + level + ' och fick ' + score + ' poäng' + (score >= best && score > 0 ? ' – nytt rekord!' : '.'), 'Spela igen'), 500);
+  }
+  function saveBest(){ if (score > best){ best = score; try { localStorage.setItem('bollfangaren-best', String(best)); } catch(e){} } }
+  function show(t, p, b){ $('ovTitle').textContent = t; $('ovText').textContent = p; $('goBtn').textContent = b; overlay.hidden = false; }
+  function go(){
+    if (status === 'paused') return togglePause();
+    if (status === 'clear') return nextLevel();
+    startGame();
+  }
+  function togglePause(){
+    if (status === 'run'){ status = 'paused'; show('Paus', 'Tryck för att fortsätta.', 'Fortsätt'); }
+    else if (status === 'paused'){ status = 'run'; overlay.hidden = true; last = performance.now(); }
+    hud();
+  }
+  function hud(){
+    $('level').textContent = level; $('lives').textContent = Math.max(0, lives);
+    const p = Math.floor(filledPct * 100);
+    $('pct').textContent = p + '%'; $('pctBar').style.width = Math.min(100, p / GOAL * 75) + '%';
+    $('score').textContent = score; $('best').textContent = best;
+    $('pauseBtn').textContent = status === 'paused' ? 'Fortsätt' : 'Paus';
+  }
+  function setDir(v){
+    vertical = v;
+    $('dirBtn').classList.toggle('v', v);
+    $('dirTxt').textContent = v ? 'Lodrät' : 'Vågrät';
+  }
+
+  /* ---------- drawing ---------- */
+  function resize(){
+    const w = well.clientWidth, h = well.clientHeight;
+    cell = Math.max(6, Math.floor(Math.min(w / W, h / H)));
+    const dpr = window.devicePixelRatio || 1;
+    board.width = W * cell * dpr; board.height = H * cell * dpr;
+    board.style.width = W * cell + 'px'; board.style.height = H * cell + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+  function draw(){
+    const pw = W * cell, ph = H * cell;
+    ctx.fillStyle = '#08121a'; ctx.fillRect(0, 0, pw, ph);
+    // faint grid on open area
+    ctx.strokeStyle = 'rgba(128,152,168,.07)'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 1; x < W; x++){ ctx.moveTo(x * cell + .5, 0); ctx.lineTo(x * cell + .5, ph); }
+    for (let y = 1; y < H; y++){ ctx.moveTo(0, y * cell + .5); ctx.lineTo(pw, y * cell + .5); }
+    ctx.stroke();
+    if (!grid) return;
+    // captured area
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+      if (!grid[y * W + x]) continue;
+      ctx.fillStyle = (x + y) % 2 ? '#2a4256' : '#2f495e';
+      ctx.fillRect(x * cell, y * cell, cell, cell);
+    }
+    for (const f of flash){
+      const x = f.i % W, y = (f.i / W) | 0;
+      ctx.fillStyle = f.bad ? 'rgba(255,90,90,' + (f.t * 2) + ')' : 'rgba(255,176,0,' + f.t + ')';
+      ctx.fillRect(x * cell, y * cell, cell, cell);
+    }
+    // walls under construction
+    for (const h of halves){
+      if (h.state !== 'grow') continue;
+      ctx.fillStyle = h.col;
+      for (const [x, y] of h.cells) ctx.fillRect(x * cell + 1, y * cell + 1, cell - 2, cell - 2);
+    }
+    // hover preview (mouse)
+    if (hover && status === 'run' && !halves.length && !solid(hover[0], hover[1])){
+      ctx.fillStyle = 'rgba(255,255,255,.18)';
+      const [hx, hy] = hover;
+      for (const s of [-1, 1]){
+        let x = hx, y = hy;
+        if (s === 1){ x += vertical ? 0 : 1; y += vertical ? 1 : 0; }
+        while (!solid(x, y)){ ctx.fillRect(x * cell, y * cell, cell, cell); if (vertical) y += s; else x += s; }
+      }
+    }
+    // border
+    ctx.strokeStyle = '#3c5a70'; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, pw - 3, ph - 3);
+    // balls
+    for (const b of balls){
+      const cx = b.x * cell, cy = b.y * cell, r = R * cell;
+      const g = ctx.createRadialGradient(cx - r * .35, cy - r * .35, r * .1, cx, cy, r);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(.35, b.col); g.addColorStop(1, shade(b.col));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  function shade(hex){
+    const n = parseInt(hex.slice(1), 16);
+    const f = v => Math.round(v * 0.45);
+    return 'rgb(' + f(n >> 16) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')';
+  }
+
+  /* ---------- loop ---------- */
+  let last = performance.now();
+  function loop(now){
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (status === 'run'){
+      growHalves(dt);
+      if (status === 'run') moveBalls(dt);
+      if (halves.length && halves.every(h => h.state !== 'grow')) halves = [];
+    }
+    if (flash.length){ for (const f of flash) f.t -= dt; flash = flash.filter(f => f.t > 0); }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  /* ---------- input ---------- */
+  function cellAt(e){
+    const r = board.getBoundingClientRect();
+    return [Math.floor((e.clientX - r.left) / cell), Math.floor((e.clientY - r.top) / cell)];
+  }
+  let down = null;
+  board.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (e.button === 2){ setDir(!vertical); return; }
+    down = { x: e.clientX, y: e.clientY, c: cellAt(e) };
+  });
+  board.addEventListener('pointerup', e => {
+    if (!down) return;
+    const dx = e.clientX - down.x, dy = e.clientY - down.y;
+    let v = vertical;
+    // a swipe picks the direction: swipe sideways = horizontal wall, up/down = vertical wall
+    if (Math.hypot(dx, dy) > 24){ v = Math.abs(dy) > Math.abs(dx); setDir(v); }
+    startWall(down.c[0], down.c[1], v);
+    down = null;
+  });
+  board.addEventListener('pointercancel', () => { down = null; });
+  board.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') hover = cellAt(e); });
+  board.addEventListener('pointerleave', () => { hover = null; });
+  board.addEventListener('contextmenu', e => e.preventDefault());
+  $('dirBtn').addEventListener('click', () => setDir(!vertical));
+  $('goBtn').addEventListener('click', go);
+  $('pauseBtn').addEventListener('click', togglePause);
+  document.addEventListener('keydown', e => {
+    if (e.key === ' '){ e.preventDefault(); if (!overlay.hidden) go(); else setDir(!vertical); }
+    else if (e.key === 'Enter' && !overlay.hidden){ e.preventDefault(); go(); }
+    else if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') togglePause();
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && status === 'run') togglePause(); });
+
+  setupLevel();
+  if (window.ResizeObserver) new ResizeObserver(() => { if (status === 'idle') setupLevel(); else resize(); }).observe(well);
+  hud();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

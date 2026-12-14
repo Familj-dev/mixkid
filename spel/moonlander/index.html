@@ -53,6 +53,7 @@
 
   .meddelande { position: fixed; inset: 0; display: none; place-items: center; background: #05060fb0; }
   .meddelande.syns { display: grid; }
+  .meddelande.fest { background: #05060f40; place-items: end center; padding-bottom: 18vh; }
   .ruta-stor { text-align: center; background: #1b1f3b; border-radius: 24px; padding: 28px 32px; max-width: 90vw; position: relative; }
   .ruta-stor h1 { margin: 0 0 8px; font-size: 38px; }
   .ruta-stor p { margin: 0 0 20px; color: #c9cbe0; font-size: 18px; line-height: 1.4; }
@@ -137,7 +138,7 @@
     <div id="statistik"></div>
     <button id="start">Starta</button>
     <div style="margin-top:12px"><button id="omstart">Börja om från nivå 1</button></div>
-    <div class="version">Version 2026-12-14 a</div>
+    <div class="version">Version 2026-12-14 b</div>
     <div id="nollstall-ruta">
       <button class="lank" id="nollstall">Nollställ statistik</button>
       <div class="fraga" id="fraga">
@@ -178,7 +179,7 @@
     { niva: 7,  namn: "Testpilot",      farg: "#c5ccd8", text: "Du styr i sidled: luta, gasa och räta upp i tid." },
     { niva: 12, namn: "Månpilot",       farg: "#fbbf24", text: "Tyngre gravitation, smalare platta – och du klarar det ändå." },
     { niva: 18, namn: "Kapten",         farg: "#38bdf8", text: "Du sparar bränsle och bromsar precis lagom sent." },
-    { niva: 30, namn: "Månens mästare", farg: "#c084fc", text: "Högsta nivån – svårare än så här går det inte! 🌕" }
+    { niva: 28, namn: "Månens mästare", farg: "#c084fc", text: "Du är en riktig astronaut! 🌕 Vågar du försöka nå ända till nivå 30?" }
   ];
   let tagna = [];
   try { tagna = JSON.parse(localStorage.getItem("moonlander-medaljer")) || []; } catch (e) {}
@@ -215,6 +216,7 @@
   // Svårighet per nivå (inga slumpade avstånd – bara sidan och terrängen slumpas)
   // Svårigheten ökar till MAXNIVA, därefter oförändrat. Autopiloten klarar 29; 30 kräver i princip perfekt flygning.
   const MAXNIVA = 30;
+  niva = Math.min(niva, MAXNIVA);
   const m = n => Math.min(n, MAXNIVA);
   const gravitation = n => 22 + m(n);
   const forbrukning = n => 0.9 * (9 + m(n) / 3);               // bränsle per sekund gas (10 % snålare)
@@ -304,7 +306,7 @@
 
   function landat() {
     lage = "landat";
-    const klar = niva; niva++; spara();
+    const klar = niva; niva = Math.min(niva + 1, MAXNIVA); spara();   // nivå 30 är sista – man stannar där
     const st = stjarnorFor(klar, skepp.bransle);
     stat.landningar++; stat.forsok++; stat.stjarnor += st; stat.hogsta = Math.max(stat.hogsta, klar); sparaStat();
     // medaljen visas varje gång man klarar nivån, även om man redan har den
@@ -314,7 +316,11 @@
     for (let i = 0; i < 40; i++) partiklar.push({ x: skepp.x, y: skepp.y, vx: (Math.random() - .5) * 200, vy: -Math.random() * 180, liv: 1.2, max: 1.2, farg: "120,255,160" });
     const behov = Math.ceil(st === 1 ? kravFor(klar) / 2 : kravFor(klar));
     const tips = st < 3 ? ` Spara ${behov} % för ${st + 1} stjärnor.` : "";
-    if (ny) visa(forsta ? `Ny medalj: ${ny.namn}!` : `Medalj: ${ny.namn}! 🎖️`, `Nivå ${klar} klar. ${ny.text}`, "Nästa nivå", hjalm(ny.farg, 120, true) + stjarnRad(st) + medaljRad(), statRad());
+    if (klar >= MAXNIVA) {
+      fyrverkeri(12); med.classList.add("fest");
+      visa("Fantastiskt – nästan omöjligt! 🎆", `Du klarade nivå ${klar}, den svåraste nivån. Klarar du det igen?`, "Försök igen", stjarnRad(st), statRad(), 3000);
+    }
+    else if (ny) visa(forsta ? `Ny medalj: ${ny.namn}!` : `Medalj: ${ny.namn}! 🎖️`, `Nivå ${klar} klar. ${ny.text}`, "Nästa nivå", hjalm(ny.farg, 120, true) + stjarnRad(st) + medaljRad(), statRad());
     else visa("Snyggt landat! 🎉", `Nivå ${klar} klar. Bränsle kvar: ${Math.round(skepp.bransle)}%.${tips}`, "Nästa nivå", stjarnRad(st), statRad());
   }
   function krasch(orsak) {
@@ -348,7 +354,7 @@
     ctx.beginPath(); ctx.arc(platta.x1 + 4, platta.y - 8, 4, 0, 7); ctx.arc(platta.x2 - 4, platta.y - 8, 4, 0, 7); ctx.fill();
 
     // partiklar
-    for (const p of partiklar) { ctx.fillStyle = `rgba(${p.farg},${p.liv / p.max})`; ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, 7); ctx.fill(); }
+    for (const p of partiklar) { ctx.fillStyle = `rgba(${p.farg},${p.liv / p.max})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r || 2.5, 0, 7); ctx.fill(); }
 
     if (lage !== "krasch") ritaSkepp();
 
@@ -434,7 +440,23 @@
   const med = document.getElementById("meddelande");
   const elExtra = document.getElementById("extra");
   const elStat = document.getElementById("statistik");
-  function visa(rubrik, text, knapp, extra, statHtml) {
+  // Fyrverkerier: smällar på slumpade ställen i himlen under ett antal sekunder
+  function fyrverkeri(sekunder) {
+    const farger = ["255,90,90", "255,200,60", "120,255,160", "90,180,255", "200,120,255", "255,255,255"];
+    const slut = performance.now() + sekunder * 1000;
+    (function small() {
+      if (lage !== "landat" || performance.now() > slut) return;
+      const x = 120 + Math.random() * (W - 240), y = 80 + Math.random() * 260;
+      const farg = farger[Math.floor(Math.random() * farger.length)], antal = 70;
+      for (let i = 0; i < antal; i++) {
+        const a = i / antal * Math.PI * 2, v = 90 + Math.random() * 90;
+        partiklar.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, liv: 2, max: 2, farg, r: 3.5 });
+      }
+      setTimeout(small, 150 + Math.random() * 250);
+    })();
+  }
+
+  function visa(rubrik, text, knapp, extra, statHtml, fordrojning = 900) {
     elExtra.innerHTML = extra || "";
     elStat.innerHTML = statHtml || "";
     document.getElementById("rubrik").textContent = rubrik;
@@ -442,7 +464,7 @@
     document.getElementById("tips").style.display = "none";
     document.getElementById("start").textContent = knapp;
     omstart.style.display = "none"; elNollRuta.style.display = "none";
-    setTimeout(() => med.classList.add("syns"), 900);
+    setTimeout(() => med.classList.add("syns"), fordrojning);
   }
   const omstart = document.getElementById("omstart");
   function startMeny() {
@@ -465,7 +487,7 @@
   });
   startMeny();
   document.getElementById("start").addEventListener("click", () => {
-    nyBana(); kravMarkeringar(); lage = "spel"; med.classList.remove("syns");
+    nyBana(); kravMarkeringar(); lage = "spel"; med.classList.remove("syns", "fest");
   });
   omstart.addEventListener("click", () => {
     niva = 1; spara(); nyBana(); kravMarkeringar(); lage = "spel"; med.classList.remove("syns");

@@ -69,7 +69,8 @@
   .tips { font-size: 15px !important; color: #9a9dc0 !important; }
   @media (max-width: 520px) {
     .instrument { gap: 10px; padding: 6px 12px; }
-    .instrument svg { width: 96px; height: 59px; }
+    .fartmatare svg { width: 96px; height: 59px; }
+    .lutmatare svg { width: 52px; height: 52px; }
     .staplar { width: 150px; }
     .knapp { width: 78px; height: 78px; font-size: 32px; }
     .knapp.gas { width: 92px; height: 92px; }
@@ -87,7 +88,7 @@
 </div>
 
 <div class="instrument" id="instrument">
-  <div class="matare">
+  <div class="matare fartmatare">
     <svg viewBox="0 0 120 74" width="120" height="74" aria-hidden="true">
       <path d="M12 64 A48 48 0 0 1 108 64" fill="none" stroke="#ffffff1c" stroke-width="10"/>
       <path id="gronBage" fill="none" stroke="#4ade80" stroke-width="10"/>
@@ -96,6 +97,20 @@
       <circle cx="60" cy="64" r="6" fill="#fff"/>
     </svg>
     <div class="etikett">Fallfart <b id="fart">0</b></div>
+  </div>
+  <div class="matare lutmatare">
+    <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+      <circle cx="32" cy="32" r="29" fill="#ffffff10" stroke="#ffffff1c" stroke-width="2"/>
+      <path id="lutZon" fill="#4ade8040"/>
+      <line x1="32" y1="2" x2="32" y2="9" stroke="#4ade80" stroke-width="3" stroke-linecap="round"/>
+      <g id="lutSkepp">
+        <line x1="32" y1="10" x2="32" y2="18" stroke="#ffffff99" stroke-width="2"/>
+        <path d="M22 30 a10 10 0 0 1 20 0z" fill="#cfd3e6"/>
+        <rect x="21" y="30" width="22" height="9" fill="#e5e7f2"/>
+        <path d="M24 39 l-5 7 M40 39 l5 7 M15 46 h8 M41 46 h8" stroke="#dfe2f0" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+      </g>
+    </svg>
+    <div class="etikett">Lutning <b id="lut">0°</b></div>
   </div>
   <div class="staplar">
     <div class="etikett">Bränsle</div>
@@ -122,7 +137,7 @@
     <div id="statistik"></div>
     <button id="start">Starta</button>
     <div style="margin-top:12px"><button id="omstart">Börja om från nivå 1</button></div>
-    <div class="version">Version 2026-12-12 d</div>
+    <div class="version">Version 2026-12-14 a</div>
     <div id="nollstall-ruta">
       <button class="lank" id="nollstall">Nollställ statistik</button>
       <div class="fraga" id="fraga">
@@ -360,6 +375,12 @@
   // ---------- HUD ----------
   const elNiva = document.getElementById("niva"), elBr = document.getElementById("bransle"), elFart = document.getElementById("fart");
   const elNal = document.getElementById("nal"), elSido = document.getElementById("sido");
+  const elLutSkepp = document.getElementById("lutSkepp"), elLut = document.getElementById("lut");
+  { // grön zon = säker lutning för landning
+    const a = SAKER_VINKEL, p = (v, r) => [32 + r * Math.sin(v), 32 - r * Math.cos(v)];
+    const [x1, y1] = p(-a, 29), [x2, y2] = p(a, 29);
+    document.getElementById("lutZon").setAttribute("d", `M32 32 L${x1} ${y1} A29 29 0 0 1 ${x2} ${y2} Z`);
+  }
   const elKrav3 = document.getElementById("krav3"), elKrav2 = document.getElementById("krav2");
   const MAXFART = 120;                          // mätarens skala
   const punkt = (v, r) => { const a = Math.PI * (1 - v / MAXFART); return [60 + r * Math.cos(a), 64 - r * Math.sin(a)]; };
@@ -383,6 +404,9 @@
     const sx = Math.max(-1, Math.min(1, skepp.vx / (SAKER_SIDO / 0.3)));   // gröna zonen = ±30
     elSido.style.left = 50 + sx * 50 + "%";
     elSido.style.background = Math.abs(skepp.vx) < SAKER_SIDO ? "#fff" : "#ff6b6b";
+    const vinkel = norm(skepp.vinkel), grader = Math.round(vinkel * 180 / Math.PI), rak = Math.abs(vinkel) < SAKER_VINKEL;
+    elLutSkepp.setAttribute("transform", `rotate(${grader} 32 32)`);
+    elLut.textContent = Math.abs(grader) + "°"; elLut.className = rak ? "bra" : "farlig";
   }
 
   // Instrumentpanelen ligger några pixlar under bergens bas. Om panelen inte får plats mellan

@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Falcon – testläge</title>
+<link rel="icon" href="../../ikon.svg" type="image/svg+xml">
+<style>
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  html, body { margin: 0; height: 100%; background: #070b18; overflow: hidden; touch-action: none;
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+
+  .hud { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px;
+    display: flex; gap: 10px; align-items: center; pointer-events: none; font-size: 16px; }
+  .hud .ruta { background: #ffffff14; border-radius: 12px; padding: 8px 12px; backdrop-filter: blur(4px); }
+  .hud a { pointer-events: auto; color: #fff; text-decoration: none; background: #ffffff22; border-radius: 12px; padding: 8px 14px; }
+
+  .instrument { position: fixed; left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: repeat(4, auto) 150px;
+    gap: 4px 14px; align-items: center; background: #0b0e22cc; border: 1px solid #ffffff22; border-radius: 18px;
+    padding: 8px 16px; pointer-events: none; backdrop-filter: blur(4px); }
+  .varde { text-align: center; min-width: 54px; }
+  .varde small { display: block; font-size: 12px; color: #c9cbe0; }
+  .varde b { font-size: 22px; font-variant-numeric: tabular-nums; }
+  .bra { color: #4ade80; } .farlig { color: #ff6b6b; }
+  .tank { height: 16px; background: #ffffff1c; border-radius: 8px; overflow: hidden; }
+  .tank i { display: block; height: 100%; background: #4ade80; width: 100%; }
+  .tanketikett { font-size: 12px; color: #c9cbe0; margin-bottom: 3px; }
+
+  .knappar { position: fixed; bottom: max(16px, env(safe-area-inset-bottom)); left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+  .knappar div { display: flex; gap: 14px; }
+  .knapp { pointer-events: auto; width: 92px; height: 92px; border-radius: 50%; background: #ffffff1f;
+    border: 2px solid #ffffff44; display: grid; place-items: center; font-size: 38px; touch-action: none; }
+  .knapp.tryckt { background: #ffffff55; }
+  .knapp.gas { width: 110px; height: 110px; background: #ff8a3d44; border-color: #ff8a3d; }
+  @media (max-width: 520px) {
+    .knapp { width: 78px; height: 78px; font-size: 32px; } .knapp.gas { width: 92px; height: 92px; }
+    .instrument { gap: 4px 8px; padding: 6px 10px; grid-template-columns: repeat(4, auto); }
+    .instrument .tankruta { grid-column: 1 / -1; }
+    .varde b { font-size: 18px; } .varde { min-width: 44px; }
+  }
+  @media not (any-pointer: coarse) { .knappar { display: none; } }
+
+  .meddelande { position: fixed; inset: 0; display: none; place-items: center; background: #05060fb0; overflow: auto; }
+  .meddelande.syns { display: grid; }
+  .ruta-stor { text-align: center; background: #1b1f3b; border-radius: 24px; padding: 24px 28px; max-width: 94vw; position: relative; margin: 12px; }
+  .ruta-stor h1 { margin: 0 0 8px; font-size: 34px; }
+  .ruta-stor p { margin: 0 0 14px; color: #c9cbe0; font-size: 17px; line-height: 1.4; }
+  .ruta-stor button { border: 0; border-radius: 16px; background: #ff8a3d; color: #fff; font-size: 22px; font-weight: 700; padding: 14px 34px; }
+  .stjarnor { font-size: 42px; color: #fde047; letter-spacing: 6px; line-height: 1; margin: 2px 0 8px; }
+  .stjarnor span { color: #3a3e5c; }
+  .testpanel { text-align: left; font-size: 15px; color: #c9cbe0; margin: 0 0 14px; display: grid; gap: 6px; }
+  .testpanel input { width: 64px; font-size: 16px; padding: 4px 6px; border-radius: 8px; border: 1px solid #3a3e5c; background: #0b0e22; color: #fff; }
+  .tInfo { font-size: 13px; color: #9a9dc0; }
+  .version { position: absolute; right: 14px; bottom: 10px; font-size: 11px; color: #5d6088; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="hud">
+  <a href="../../">⌂</a>
+  <div class="ruta">Falcon <b>test</b></div>
+</div>
+
+<div class="instrument" id="instrument">
+  <div class="varde"><small>Höjd</small><b id="iHojd">0</b></div>
+  <div class="varde"><small>Fallfart</small><b id="iFall">0</b></div>
+  <div class="varde"><small>Sidled</small><b id="iSido">0</b></div>
+  <div class="varde"><small>Lutning</small><b id="iLut">0°</b></div>
+  <div class="tankruta"><div class="tanketikett">Bränsle</div><div class="tank"><i id="iBransle"></i></div></div>
+</div>
+
+<div class="knappar">
+  <div>
+    <div class="knapp" id="vanster">↺</div>
+    <div class="knapp" id="hoger">↻</div>
+  </div>
+  <div><div class="knapp gas" id="gas">🔥</div></div>
+</div>
+
+<div class="meddelande syns" id="meddelande">
+  <div class="ruta-stor">
+    <div id="extra"></div>
+    <h1 id="rubrik">Falcon</h1>
+    <p id="text">Landa raketen på drönarskeppet.<br>Motorn kan inte gå svagt – tänd i exakt rätt ögonblick.<br>Raketen svänger bäst när motorn brinner.</p>
+    <div class="testpanel">
+      <label>Gravitation <input id="pG" type="number" step="1" value="30"></label>
+      <label>Motorkraft <input id="pK" type="number" step="1" value="55"></label>
+      <label>Bränsle <input id="pB" type="number" step="0.5" value="9"> % per sekund gas</label>
+      <label>Säker fallfart <input id="pFart" type="number" step="1" value="20"> · sidled <input id="pSido" type="number" step="1" value="10"></label>
+      <label>Max lutning <input id="pLut" type="number" step="1" value="6"> °</label>
+      <label>Däck <input id="pDack" type="number" step="10" value="150"> · skeppets rörelse <input id="pRor" type="number" step="10" value="40"></label>
+      <div class="tInfo" id="tInfo"></div>
+    </div>
+    <button id="start">Starta</button>
+    <div class="version">Utkast 2026-12-15 a – sparar inget</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById("c"), ctx = canvas.getContext("2d");
+  const W = 1000, H = 700;
+  let skala = 1, offX = 0, offY = 0, dpr = 1;
+  function storlek() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+    skala = Math.min(innerWidth / W, innerHeight / H);
+    offX = (innerWidth - W * skala) / 2; offY = (innerHeight - H * skala) / 2;
+    placeraInstrument();
+  }
+
+  // ---------- Inställningar (från testpanelen) ----------
+  const $ = id => document.getElementById(id);
+  let P;
+  function lasPanel() {
+    P = { g: +$("pG").value, K: +$("pK").value, bransle: +$("pB").value, fart: +$("pFart").value, sido: +$("pSido").value,
+          lut: +$("pLut").value * Math.PI / 180, dack: +$("pDack").value, ror: +$("pRor").value };
+    const netto = P.K - P.g;
+    $("tInfo").textContent = netto > 0
+      ? `Motorn är ${(P.K / P.g).toFixed(2)} gånger starkare än gravitationen · ${(100 / P.bransle).toFixed(1)} s gas`
+      : "Motorn är svagare än gravitationen – det går inte att bromsa!";
+  }
+  document.querySelectorAll(".testpanel input").forEach(i => i.addEventListener("input", lasPanel));
+  lasPanel();
+
+  const HALV = 36;        // halva raketens längd
+  const BEN = 16;         // landningsbenens bredd åt varje håll
+  const HAV = H - 55;     // havsytan
+
+  // ---------- Tillstånd ----------
+  let lage = "meny", tid = 0, r, skepp, partiklar = [], benUte = 0;
+  const tangent = { gas: false, vanster: false, hoger: false };
+  const stjarnHimmel = Array.from({ length: 90 }, () => ({ x: Math.random() * W, y: Math.random() * H * 0.6, r: Math.random() * 1.3 + .3 }));
+
+  function nyFlygning() {
+    lasPanel();
+    tid = 0; benUte = 0; partiklar = [];
+    const sida = Math.random() < .5 ? -1 : 1;
+    skepp = { x0: W / 2, x: W / 2, vx: 0, y: HAV - 18, vinkel: 0, fas: Math.random() * 6 };
+    r = { x: W / 2 + sida * 260, y: 30, vx: -sida * 22, vy: 45, vinkel: -sida * 0.12, omega: 0, bransle: 100, gasar: false, stod: false };
+  }
+
+  function uppdateraSkepp(dt) {
+    const t = tid * 0.35 + skepp.fas;
+    const nyX = skepp.x0 + Math.sin(t) * P.ror;
+    skepp.vx = (nyX - skepp.x) / Math.max(dt, 1e-4); skepp.x = nyX;
+    skepp.y = HAV - 18 + Math.sin(tid * 1.3) * 3;
+    skepp.vinkel = Math.sin(tid * 1.1) * 0.02;
+  }
+
+  const norm = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const botten = () => ({ x: r.x - Math.sin(r.vinkel) * HALV, y: r.y + Math.cos(r.vinkel) * HALV });
+
+  function uppdatera(dt) {
+    tid += dt;
+    uppdateraSkepp(dt);
+    if (r.stod) { r.x = skepp.x + r.relX; r.y = skepp.y - HALV; r.vinkel = skepp.vinkel; return; }
+
+    // styrning: motorns vinkel (gimbal) vrider raketen kraftigt när motorn brinner, kallgas-dysor svagt annars
+    r.gasar = tangent.gas && r.bransle > 0;
+    const styr = (tangent.hoger ? 1 : 0) - (tangent.vanster ? 1 : 0);
+    r.omega += styr * (r.gasar ? 2.0 : 0.45) * dt;
+    r.omega *= 1 - 0.6 * dt;
+    r.vinkel += r.omega * dt;
+
+    if (r.gasar) {
+      r.vx += Math.sin(r.vinkel) * P.K * dt;
+      r.vy -= Math.cos(r.vinkel) * P.K * dt;
+      r.bransle = Math.max(0, r.bransle - P.bransle * dt);
+      const b = botten();
+      for (let i = 0; i < 4; i++) partiklar.push({
+        x: b.x, y: b.y, vx: -Math.sin(r.vinkel + (Math.random() - .5) * .4) * 160 + r.vx,
+        vy: Math.cos(r.vinkel + (Math.random() - .5) * .4) * 160 + r.vy, liv: .5, max: .5, farg: Math.random() < .5 ? "255,190,90" : "255,120,40", r: 3
+      });
+    }
+    r.vy += P.g * dt;
+    r.x += r.vx * dt; r.y += r.vy * dt;
+    if (r.y < -300) r.vy = Math.max(r.vy, 0);
+
+    // landningsbenen fälls ut automatiskt nära skeppet
+    const b = botten();
+    if (skepp.y - b.y < 160) benUte = Math.min(1, benUte + dt * 1.5);
+
+    // kontakt
+    const paDack = Math.abs(b.x - skepp.x) <= P.dack / 2;
+    if (paDack && b.y >= skepp.y) {
+      const relVx = r.vx - skepp.vx;
+      const fel = r.vy >= P.fart ? "För hög fallfart!"
+        : Math.abs(relVx) >= P.sido ? "För mycket sidofart mot skeppet!"
+        : Math.abs(norm(r.vinkel)) >= P.lut ? "Raketen lutade och välte!"
+        : Math.abs(b.x - skepp.x) > P.dack / 2 - BEN ? "Benen hamnade utanför däcket!"
+        : benUte < 1 ? "Benen hann inte fällas ut!" : null;
+      if (fel) krasch(fel); else landat();
+    } else if (b.y >= HAV) {
+      plask();
+    }
+  }
+
+  function landat() {
+    lage = "landat"; r.stod = true; r.relX = r.x - skepp.x; r.gasar = false;
+    for (let i = 0; i < 30; i++) partiklar.push({ x: skepp.x + r.relX, y: skepp.y, vx: (Math.random() - .5) * 160, vy: -Math.random() * 60, liv: 1.4, max: 1.4, farg: "220,220,230", r: 4 });
+    const st = r.bransle >= 30 ? 3 : r.bransle >= 15 ? 2 : 1;
+    visa("Raketen har landat! 🚀", `Bränsle kvar: ${Math.round(r.bransle)} %. Raketen kan flyga igen!`, "Flyg igen",
+      `<div class="stjarnor">${"★".repeat(st)}<span>${"★".repeat(3 - st)}</span></div>`);
+  }
+  function krasch(orsak) {
+    lage = "krasch";
+    for (let i = 0; i < 80; i++) partiklar.push({ x: r.x, y: r.y + 20, vx: (Math.random() - .5) * 320, vy: -Math.random() * 260, liv: 1.6, max: 1.6, farg: Math.random() < .6 ? "255,130,50" : "200,200,210", r: 3 });
+    visa("Krasch! 💥", orsak, "Försök igen");
+  }
+  function plask() {
+    lage = "krasch";
+    const b = botten();
+    for (let i = 0; i < 60; i++) partiklar.push({ x: b.x, y: HAV, vx: (Math.random() - .5) * 200, vy: -Math.random() * 220, liv: 1.3, max: 1.3, farg: "170,210,255", r: 3 });
+    visa("Plask! 🌊", "Raketen missade drönarskeppet.", "Försök igen");
+  }
+
+  // ---------- Rita ----------
+  function rita() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const himmel = ctx.createLinearGradient(0, 0, 0, innerHeight);
+    himmel.addColorStop(0, "#070b18"); himmel.addColorStop(1, "#1d2a4d");
+    ctx.fillStyle = himmel; ctx.fillRect(0, 0, innerWidth, innerHeight);
+    ctx.setTransform(dpr * skala, 0, 0, dpr * skala, dpr * offX, dpr * offY);
+
+    ctx.fillStyle = "#fff";
+    for (const s of stjarnHimmel) { ctx.globalAlpha = .6; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1;
+
+    // hav
+    ctx.fillStyle = "#0e2a4a"; ctx.fillRect(-2000, HAV, W + 4000, H - HAV + 2000);
+    ctx.strokeStyle = "#3b6ea5"; ctx.lineWidth = 2;
+    for (let rad = 0; rad < 3; rad++) {
+      ctx.beginPath();
+      for (let x = -40; x <= W + 40; x += 10) {
+        const y = HAV + 6 + rad * 14 + Math.sin(x * 0.03 + tid * (1.5 + rad * .3) + rad) * 2.5;
+        x === -40 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.globalAlpha = .6 - rad * .15; ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    ritaSkepp();
+    if (lage !== "krasch") ritaRaket();
+
+    for (const p of partiklar) { ctx.fillStyle = `rgba(${p.farg},${p.liv / p.max})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r || 2.5, 0, 7); ctx.fill(); }
+
+    if (r.y + HALV < 0) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(r.x, 10); ctx.lineTo(r.x - 10, 26); ctx.lineTo(r.x + 10, 26); ctx.fill(); }
+  }
+
+  function ritaSkepp() {
+    ctx.save(); ctx.translate(skepp.x, skepp.y); ctx.rotate(skepp.vinkel);
+    const d = P.dack;
+    ctx.fillStyle = "#2b2f3a";
+    ctx.beginPath(); ctx.moveTo(-d / 2 - 20, 0); ctx.lineTo(d / 2 + 20, 0); ctx.lineTo(d / 2 + 4, 26); ctx.lineTo(-d / 2 - 4, 26); ctx.fill();
+    ctx.fillStyle = "#4a505e"; ctx.fillRect(-d / 2 - 20, -4, d + 40, 5);
+    ctx.fillStyle = "#3a3f4b"; ctx.fillRect(-d / 2 - 18, -18, 10, 14); ctx.fillRect(d / 2 + 8, -18, 10, 14);
+    // landningsmål
+    ctx.strokeStyle = "#fde047"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(0, -2, d * 0.32, 4, 0, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-10, -4); ctx.lineTo(10, 0); ctx.moveTo(10, -4); ctx.lineTo(-10, 0); ctx.stroke();
+    ctx.restore();
+  }
+
+  function ritaRaket() {
+    ctx.save(); ctx.translate(r.x, r.y); ctx.rotate(r.vinkel);
+    if (r.gasar) {
+      const l = 26 + Math.random() * 18;
+      ctx.fillStyle = "#ff8a3d"; ctx.beginPath(); ctx.moveTo(-5, HALV + 4); ctx.lineTo(0, HALV + 4 + l); ctx.lineTo(5, HALV + 4); ctx.fill();
+      ctx.fillStyle = "#ffe08a"; ctx.beginPath(); ctx.moveTo(-2.5, HALV + 4); ctx.lineTo(0, HALV + 4 + l * .55); ctx.lineTo(2.5, HALV + 4); ctx.fill();
+    }
+    // ben
+    if (benUte > 0) {
+      ctx.strokeStyle = "#1c1f27"; ctx.lineWidth = 3;
+      const ut = BEN * benUte, ned = 6 * benUte;
+      ctx.beginPath();
+      ctx.moveTo(-4, HALV - 16); ctx.lineTo(-ut, HALV + ned - 2);
+      ctx.moveTo(4, HALV - 16); ctx.lineTo(ut, HALV + ned - 2); ctx.stroke();
+    }
+    ctx.fillStyle = "#555b66"; ctx.fillRect(-5, HALV - 2, 10, 6);            // motor
+    ctx.fillStyle = "#eef0f5"; ctx.fillRect(-5, -HALV, 10, HALV * 2);         // kropp
+    ctx.fillStyle = "#c9ccd6"; ctx.fillRect(2, -HALV, 3, HALV * 2);           // skugga
+    ctx.fillStyle = "#1c1f27"; ctx.fillRect(-5, -HALV, 10, 8);                // mellansteg
+    ctx.fillStyle = "#6b7280"; ctx.fillRect(-10, -HALV + 2, 5, 4); ctx.fillRect(5, -HALV + 2, 5, 4); // gallerfenor
+    ctx.restore();
+  }
+
+  // ---------- Instrument ----------
+  const elInstr = $("instrument"), elKnappar = document.querySelector(".knappar");
+  function placeraInstrument() {
+    if (!elInstr) return;
+    const ph = elInstr.offsetHeight || 90, hojd = H * skala;
+    const kr = elKnappar.getBoundingClientRect();
+    const golv = kr.height > 0 ? kr.top - 8 : innerHeight - 8;
+    const centrerad = (innerHeight - hojd) / 2, maxOff = golv - ph - 4 - hojd;
+    if (maxOff >= Math.min(60, centrerad)) { offY = Math.min(centrerad, maxOff); elInstr.style.top = offY + hojd + 4 + "px"; elInstr.style.bottom = ""; }
+    else { offY = centrerad; elInstr.style.top = ""; elInstr.style.bottom = "max(16px, env(safe-area-inset-bottom))"; }
+  }
+  function hud() {
+    if (!r) return;
+    const b = botten();
+    $("iHojd").textContent = Math.max(0, Math.round(skepp.y - b.y));
+    const fall = Math.max(0, r.vy);
+    $("iFall").textContent = Math.round(fall); $("iFall").className = fall < P.fart ? "bra" : "farlig";
+    const rel = r.vx - skepp.vx;
+    $("iSido").textContent = (rel > 0.5 ? "→ " : rel < -0.5 ? "← " : "") + Math.abs(Math.round(rel));
+    $("iSido").className = Math.abs(rel) < P.sido ? "bra" : "farlig";
+    const gr = Math.round(norm(r.vinkel) * 180 / Math.PI);
+    $("iLut").textContent = Math.abs(gr) + "°"; $("iLut").className = Math.abs(norm(r.vinkel)) < P.lut ? "bra" : "farlig";
+    $("iBransle").style.width = r.bransle + "%";
+    $("iBransle").style.background = r.bransle > 30 ? "#4ade80" : r.bransle > 15 ? "#facc15" : "#ff6b6b";
+  }
+
+  // ---------- Meddelanden ----------
+  const med = $("meddelande");
+  function visa(rubrik, text, knapp, extra) {
+    $("extra").innerHTML = extra || "";
+    $("rubrik").textContent = rubrik; $("text").textContent = text; $("start").textContent = knapp;
+    setTimeout(() => med.classList.add("syns"), 1100);
+  }
+  $("start").addEventListener("click", () => { nyFlygning(); lage = "spel"; med.classList.remove("syns"); });
+
+  // ---------- Kontroller ----------
+  const tangentMap = { ArrowUp: "gas", w: "gas", " ": "gas", ArrowLeft: "vanster", a: "vanster", ArrowRight: "hoger", d: "hoger" };
+  addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT") return;
+    if (e.key === "Enter" && med.classList.contains("syns")) { $("start").click(); return; }
+    const k = tangentMap[e.key] || tangentMap[e.key.toLowerCase?.()]; if (k) { tangent[k] = true; e.preventDefault(); }
+  });
+  addEventListener("keyup", e => { const k = tangentMap[e.key] || tangentMap[e.key.toLowerCase?.()]; if (k) tangent[k] = false; });
+  for (const id of ["gas", "vanster", "hoger"]) {
+    const el = $(id);
+    const pa = e => { e.preventDefault(); tangent[id] = true; el.classList.add("tryckt"); };
+    const av = e => { e.preventDefault(); tangent[id] = false; el.classList.remove("tryckt"); };
+    el.addEventListener("pointerdown", pa); el.addEventListener("pointerup", av);
+    el.addEventListener("pointercancel", av); el.addEventListener("pointerleave", av);
+  }
+  document.addEventListener("gesturestart", e => e.preventDefault());
+
+  // ---------- Loop ----------
+  window.__falcon = { get r() { return r; }, get skepp() { return skepp; }, get lage() { return lage; }, tangent, botten };
+  addEventListener("resize", storlek); storlek();
+  nyFlygning();
+  let senast = performance.now();
+  function loop(nu) {
+    const dt = Math.min(0.05, (nu - senast) / 1000); senast = nu;
+    if (lage === "spel") uppdatera(dt); else { tid += dt; uppdateraSkepp(dt); if (r.stod) { r.x = skepp.x + r.relX; r.y = skepp.y - HALV; r.vinkel = skepp.vinkel; } }
+    for (const p of partiklar) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 60 * dt; p.liv -= dt; }
+    partiklar = partiklar.filter(p => p.liv > 0);
+    rita(); hud();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

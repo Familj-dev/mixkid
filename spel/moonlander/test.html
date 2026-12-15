@@ -341,7 +341,13 @@
     const tips = st < 3 ? ` Spara ${behov} % för ${st + 1} stjärnor.` : "";
     if (klar >= MAXNIVA) {
       fyrverkeri(12); med.classList.add("fest");
-      visa("Fantastiskt – nästan omöjligt! 🎆", `Du klarade nivå ${klar}, den svåraste nivån. Klarar du det igen?`, "Försök igen", stjarnRad(st), statRad(), 3000);
+      const lage30 = document.querySelector(".lagen button.vald")?.dataset.l || "Master";
+      const SLUT = {
+        Easy:   ["Bra jobbat! 🚀 Redo för nästa utmaning?", `Du klarade alla 30 nivåer på Easy. Testa Hard – eller landa Falcon-raketen!`],
+        Hard:   ["Riktigt starkt! 🚀 Redo för nästa utmaning?", `Du klarade alla 30 nivåer på Hard. Vågar du testa Master – eller landa Falcon-raketen?`],
+        Master: ["Fantastiskt – nästan omöjligt! 🎆", `Du klarade nivå ${klar}, den svåraste nivån. Klarar du det igen?`]
+      }[lage30];
+      visa(SLUT[0], SLUT[1], "Försök igen", stjarnRad(st), statRad(), 3000);
     }
     else if (ny) visa(forsta ? `Ny medalj: ${ny.namn}!` : `Medalj: ${ny.namn}! 🎖️`, `Nivå ${klar} klar. ${ny.text}`, "Nästa nivå", hjalm(ny.farg, 120, true) + stjarnRad(st) + medaljRad(), statRad());
     else visa("Snyggt landat! 🎉", `Nivå ${klar} klar. Bränsle kvar: ${Math.round(skepp.bransle)}%.${tips}`, "Nästa nivå", stjarnRad(st), statRad());

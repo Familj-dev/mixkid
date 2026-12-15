@@ -11,7 +11,7 @@
   * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   html, body { margin: 0; height: 100%; background: #070b18; overflow: hidden; touch-action: none;
     font-family: -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; }
-  canvas { display: block; width: 100vw; height: 100vh; }
+  canvas { display: block; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; }
 
   .hud { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px;
     display: flex; gap: 10px; align-items: center; pointer-events: none; font-size: 16px; }
@@ -97,7 +97,7 @@
       <div class="tInfo" id="tInfo"></div>
     </div>
     <button id="start">Starta</button>
-    <div class="version">Utkast 2026-12-15 a – sparar inget</div>
+    <div class="version">Utkast 2026-12-15 b – sparar inget</div>
   </div>
 </div>
 
@@ -109,6 +109,7 @@
   function storlek() {
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
+    canvas.style.width = innerWidth + "px"; canvas.style.height = innerHeight + "px";   // 100vh kan vara högre än skärmen på iOS
     skala = Math.min(innerWidth / W, innerHeight / H);
     offX = (innerWidth - W * skala) / 2; offY = (innerHeight - H * skala) / 2;
     placeraInstrument();
@@ -344,7 +345,7 @@
 
   // ---------- Loop ----------
   window.__falcon = { get r() { return r; }, get skepp() { return skepp; }, get lage() { return lage; }, tangent, botten };
-  addEventListener("resize", storlek); storlek();
+  addEventListener("resize", storlek); storlek(); setTimeout(storlek, 400); window.visualViewport?.addEventListener("resize", storlek);
   nyFlygning();
   let senast = performance.now();
   function loop(nu) {

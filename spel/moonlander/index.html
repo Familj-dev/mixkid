@@ -38,6 +38,15 @@
   .fraga button { font-size: 16px !important; padding: 10px 18px !important; margin-top: 10px; }
   .fraga .nej { background: #3a3e5c !important; } .fraga .ja { background: #ef4444 !important; }
   .version { position: absolute; right: 14px; bottom: 10px; font-size: 11px; color: #5d6088; }
+  .lagen { display: flex; gap: 8px; justify-content: center; margin: 4px 0 6px; }
+  .lagen button { flex: 1; max-width: 120px; font-size: 16px !important; padding: 10px 6px !important; background: #2a2e52 !important; color: #c9cbe0 !important; }
+  .lagen button.vald[data-l="Easy"] { background: #22c55e !important; color: #05130a !important; }
+  .lagen button.vald[data-l="Hard"] { background: #ff8a3d !important; color: #1a0d03 !important; }
+  .lagen button.vald[data-l="Master"] { background: #a855f7 !important; color: #fff !important; }
+  .lagen button.last { opacity: .55; }
+  .lastext { font-size: 13px; color: #8a8db0; min-height: 18px; margin-bottom: 8px; }
+  .hudlage { font-size: 13px; font-weight: 700; margin-left: 4px; }
+  .bytlage { background: #2a2e52 !important; font-size: 16px !important; padding: 10px 18px !important; margin: 4px 0 10px; }
   .hogsta { font-size: 15px; color: #c9cbe0; margin: -6px 0 12px; }
   .bransle { width: 110px; height: 10px; background: #ffffff22; border-radius: 6px; overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 6px; }
   .bransle i { display: block; height: 100%; background: #4ade80; width: 100%; }
@@ -85,7 +94,7 @@
 
 <div class="hud">
   <a href="../../">⌂</a>
-  <div class="ruta">Nivå <b id="niva">1</b></div>
+  <div class="ruta">Nivå <b id="niva">1</b> <span id="hudLage" class="hudlage"></span></div>
 </div>
 
 <div class="instrument" id="instrument">
@@ -135,14 +144,18 @@
     <h1 id="rubrik">Moon Lander</h1>
     <p id="text">Landa mjukt på den gröna plattan.<br>Håll farten låg och landaren rak.</p>
     <p class="tips" id="tips">Dator: pil upp = gas, vänster/höger = vrid.<br>Platta: tryck på knapparna.</p>
+    <div class="lagen" id="lagen">
+      <button data-l="Easy">Easy</button><button data-l="Hard">Hard</button><button data-l="Master">Master</button>
+    </div>
+    <div class="lastext" id="lastext"></div>
     <div id="statistik"></div>
     <button id="start">Starta</button>
     <div style="margin-top:12px"><button id="omstart">Börja om från nivå 1</button></div>
-    <div class="version">Version 2026-12-14 b</div>
+    <div class="version">Version 2026-12-15 a</div>
     <div id="nollstall-ruta">
       <button class="lank" id="nollstall">Nollställ statistik</button>
       <div class="fraga" id="fraga">
-        Vill du verkligen nollställa allt? Medaljer, stjärnor, landningar, försök och högsta nivå raderas och du börjar om på nivå 1.<br>
+        Vill du verkligen nollställa allt? Medaljer, stjärnor, landningar, försök och högsta nivå raderas i alla lägen, Master låses igen och du börjar om på nivå 1.<br>
         <button class="nej" id="avbryt">Avbryt</button> <button class="ja" id="jaNollstall">Ja, nollställ</button>
       </div>
     </div>
@@ -170,9 +183,32 @@
   const SAKER_VINKEL = 0.35; // max lutning (radianer)
 
   // ---------- Tillstånd ----------
+  // ---------- Svårighetslägen ----------
+  // Säker fart, sidofart och lutning är samma i alla lägen – bara fysik, bränsle och platta skiljer.
+  const LAGEN = {
+    Easy:   { gs: 0.6, bk: 0.70, pmin: 120, k0: 70, k1: 20, farg: "#22c55e" },
+    Hard:   { gs: 0.9, bk: 0.85, pmin: 100, k0: 65, k1: 8,  farg: "#ff8a3d" },
+    Master: { gs: 1.0, bk: 0.90, pmin: 80,  k0: 60, k1: 0,  farg: "#a855f7" }
+  };
+  const LS = {
+    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
+    del: k => { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  // Flytta gammal sparning (från före lägena) till Master
+  if (LS.get("moonlander-niva") !== null && LS.get("moonlander-Master-niva") === null) {
+    for (const k of ["niva", "medaljer", "stat"]) if (LS.get("moonlander-" + k) !== null) LS.set("moonlander-Master-" + k, LS.get("moonlander-" + k));
+    LS.set("moonlander-master-upplast", "1");
+    for (const k of ["niva", "medaljer", "stat"]) LS.del("moonlander-" + k);
+  }
+  let valtLage = LAGEN[LS.get("moonlander-lage")] ? LS.get("moonlander-lage") : "Easy";
+  let T = LAGEN[valtLage];
+  const masterUpplast = () => LS.get("moonlander-master-upplast") === "1";
+  if (valtLage === "Master" && !masterUpplast()) { valtLage = "Easy"; T = LAGEN.Easy; }
+  const nyckel = k => `moonlander-${valtLage}-${k}`;
+
   let niva = 1, lage = "meny";
-  try { niva = Math.max(1, parseInt(localStorage.getItem("moonlander-niva")) || 1); } catch (e) {}
-  const spara = () => { try { localStorage.setItem("moonlander-niva", niva); } catch (e) {} };
+  const spara = () => LS.set(nyckel("niva"), niva);
   // ---------- Medaljer ----------
   const MEDALJER = [
     { niva: 3,  namn: "Rymdkadett",     farg: "#cd7f32", text: "Du kan landa! Gas uppåt bromsar – släpp för att falla." },
@@ -181,19 +217,24 @@
     { niva: 18, namn: "Kapten",         farg: "#38bdf8", text: "Du sparar bränsle och bromsar precis lagom sent." },
     { niva: 28, namn: "Månens mästare", farg: "#c084fc", text: "Du är en riktig astronaut! 🌕 Vågar du försöka nå ända till nivå 30?" }
   ];
-  let tagna = [];
-  try { tagna = JSON.parse(localStorage.getItem("moonlander-medaljer")) || []; } catch (e) {}
-  let stat = { landningar: 0, forsok: 0, stjarnor: 0, hogsta: 0 };
-  try { Object.assign(stat, JSON.parse(localStorage.getItem("moonlander-stat")) || {}); } catch (e) {}
-  if (!stat.hogsta) stat.hogsta = Math.max(0, niva - 1);
-  const sparaStat = () => { try { localStorage.setItem("moonlander-stat", JSON.stringify(stat)); } catch (e) {} };
+  let tagna = [], stat;
+  function laddaLage() {
+    niva = Math.max(1, parseInt(LS.get(nyckel("niva"))) || 1);
+    try { tagna = JSON.parse(LS.get(nyckel("medaljer"))) || []; } catch (e) { tagna = []; }
+    stat = { landningar: 0, forsok: 0, stjarnor: 0, hogsta: 0 };
+    try { Object.assign(stat, JSON.parse(LS.get(nyckel("stat"))) || {}); } catch (e) {}
+    if (!stat.hogsta) stat.hogsta = Math.max(0, niva - 1);
+  }
+  laddaLage();
+  const sparaStat = () => LS.set(nyckel("stat"), JSON.stringify(stat));
   const stjarnRad = n => `<div class="stjarnor">${"★".repeat(n)}<span>${"★".repeat(3 - n)}</span></div>`;
   const statRad = () => `<div class="stat">Du har klarat <b>${stat.landningar}</b> landningar · ⭐ ${stat.stjarnor}<small>av ${stat.forsok} försök</small></div>`;
-  const sparaMedaljer = () => { try { localStorage.setItem("moonlander-medaljer", JSON.stringify(tagna)); } catch (e) {} };
+  const sparaMedaljer = () => LS.set(nyckel("medaljer"), JSON.stringify(tagna));
   function hjalm(farg, storlek, tagen) {
     const f = tagen ? farg : "#3a3e5c", v = tagen ? "#0b1030" : "#25284a";
     return `<svg width="${storlek}" height="${storlek}" viewBox="0 0 100 100" aria-hidden="true">
       <circle cx="50" cy="50" r="47" fill="${f}" opacity="${tagen ? .25 : .15}"/>
+      ${tagen ? `<circle cx="50" cy="50" r="46" fill="none" stroke="${T.farg}" stroke-width="5"/>` : ""}
       <rect x="47" y="6" width="6" height="14" rx="3" fill="${f}"/><circle cx="50" cy="7" r="5" fill="${tagen ? "#ff6b6b" : f}"/>
       <path d="M20 62 a30 32 0 0 1 60 0 v14 a6 6 0 0 1 -6 6 h-48 a6 6 0 0 1 -6 -6z" fill="${f}"/>
       <rect x="28" y="40" width="44" height="26" rx="13" fill="${v}"/>
@@ -218,13 +259,13 @@
   const MAXNIVA = 30;
   niva = Math.min(niva, MAXNIVA);
   const m = n => Math.min(n, MAXNIVA);
-  const gravitation = n => 22 + m(n);
-  const forbrukning = n => 0.9 * (9 + m(n) / 3);               // bränsle per sekund gas (10 % snålare)
-  const plattBreddFor = n => 160 - 80 * (m(n) - 1) / (MAXNIVA - 1); // 160 → 80
+  const gravitation = n => 22 + T.gs * m(n);
+  const forbrukning = n => T.bk * (9 + m(n) / 3);              // bränsle per sekund gas
+  const plattBreddFor = n => 160 - (160 - T.pmin) * (m(n) - 1) / (MAXNIVA - 1);
   const fallhojdFor = n => Math.min(300, 220 + n * 5);         // höjd ner till plattan
   const sidledFor = n => Math.min(260, 40 + n * 12);           // avstånd i sidled till plattans mitt
-  // Stjärnor: kravet på kvarvarande bränsle sjunker med svårigheten (60 % på nivå 1 → 0 % på nivå 30)
-  const kravFor = n => 60 * Math.pow(1 - (m(n) - 1) / (MAXNIVA - 1), 1.5);
+  // Stjärnor: kravet på kvarvarande bränsle sjunker med svårigheten (t.ex. Master 60 % → 0 %)
+  const kravFor = n => T.k1 + (T.k0 - T.k1) * Math.pow(1 - (m(n) - 1) / (MAXNIVA - 1), 1.5);
   function stjarnorFor(n, bransle) {
     const k = kravFor(n);
     return bransle >= k ? 3 : bransle >= k / 2 ? 2 : 1;
@@ -318,7 +359,15 @@
     const tips = st < 3 ? ` Spara ${behov} % för ${st + 1} stjärnor.` : "";
     if (klar >= MAXNIVA) {
       fyrverkeri(12); med.classList.add("fest");
-      visa("Fantastiskt – nästan omöjligt! 🎆", `Du klarade nivå ${klar}, den svåraste nivån. Klarar du det igen?`, "Försök igen", stjarnRad(st), statRad(), 3000);
+      if (valtLage === "Hard") LS.set("moonlander-master-upplast", "1");
+      const nasta = { Easy: "Hard", Hard: "Master" }[valtLage];
+      const SLUT = {
+        Easy:   ["Bra jobbat! 🚀 Redo för nästa utmaning?", "Du klarade alla 30 nivåer på Easy. Testa Hard!"],
+        Hard:   ["Riktigt starkt! 🚀 Redo för nästa utmaning?", "Du klarade alla 30 nivåer på Hard. Master är upplåst – vågar du?"],
+        Master: ["Fantastiskt – nästan omöjligt! 🎆", `Du klarade nivå ${klar}, den svåraste nivån. Klarar du det igen?`]
+      }[valtLage];
+      const byt = nasta ? `<button class="bytlage" data-byt="${nasta}">Byt till ${nasta} →</button>` : "";
+      visa(SLUT[0], SLUT[1], "Försök igen", stjarnRad(st) + byt, statRad(), 3000);
     }
     else if (ny) visa(forsta ? `Ny medalj: ${ny.namn}!` : `Medalj: ${ny.namn}! 🎖️`, `Nivå ${klar} klar. ${ny.text}`, "Nästa nivå", hjalm(ny.farg, 120, true) + stjarnRad(st) + medaljRad(), statRad());
     else visa("Snyggt landat! 🎉", `Nivå ${klar} klar. Bränsle kvar: ${Math.round(skepp.bransle)}%.${tips}`, "Nästa nivå", stjarnRad(st), statRad());
@@ -462,28 +511,49 @@
     document.getElementById("rubrik").textContent = rubrik;
     document.getElementById("text").textContent = text;
     document.getElementById("tips").style.display = "none";
+    document.getElementById("lastext").textContent = "";
     document.getElementById("start").textContent = knapp;
     omstart.style.display = "none"; elNollRuta.style.display = "none";
     setTimeout(() => med.classList.add("syns"), fordrojning);
   }
   const omstart = document.getElementById("omstart");
+  const MENYTEXT = { rubrik: "Moon Lander", text: document.getElementById("text").innerHTML };
+  function visaLagen() {
+    document.querySelectorAll("#lagen button").forEach(b => {
+      const l = b.dataset.l, last = l === "Master" && !masterUpplast();
+      b.classList.toggle("vald", l === valtLage); b.classList.toggle("last", last);
+      b.textContent = (last ? "🔒 " : "") + l;
+    });
+    document.getElementById("hudLage").textContent = valtLage;
+    document.getElementById("hudLage").style.color = T.farg;
+  }
+  function bytLage(l) {
+    if (l === "Master" && !masterUpplast()) { document.getElementById("lastext").textContent = "🔒 Klara nivå 30 på Hard för att låsa upp Master."; return; }
+    valtLage = l; T = LAGEN[l]; LS.set("moonlander-lage", l);
+    laddaLage(); niva = Math.min(niva, MAXNIVA); med.classList.remove("fest"); startMeny();
+  }
+  document.getElementById("lagen").addEventListener("click", e => { const b = e.target.closest("button"); if (b) bytLage(b.dataset.l); });
+  document.getElementById("extra").addEventListener("click", e => { const b = e.target.closest("[data-byt]"); if (b) bytLage(b.dataset.byt); });
   function startMeny() {
-    if (niva > 1) document.getElementById("start").textContent = `Fortsätt på nivå ${niva}`;
+    visaLagen(); document.getElementById("lastext").textContent = "";
+    document.getElementById("rubrik").textContent = MENYTEXT.rubrik;
+    document.getElementById("text").innerHTML = MENYTEXT.text;
+    document.getElementById("tips").style.display = "";
+    document.getElementById("start").textContent = niva > 1 ? `Fortsätt på nivå ${niva}` : "Starta";
     omstart.style.display = niva > 1 ? "" : "none";
     elExtra.innerHTML = (tagna.length ? medaljRad() : "") + (stat.hogsta ? `<div class="hogsta">Högsta nivå: <b>${stat.hogsta}</b></div>` : "");
     elStat.innerHTML = stat.forsok ? statRad() : "";
-    elNollRuta.style.display = stat.forsok || tagna.length || niva > 1 ? "" : "none";
+    const harData = masterUpplast() || Object.keys(LAGEN).some(l => LS.get(`moonlander-${l}-niva`) !== null || LS.get(`moonlander-${l}-stat`) !== null);
+    elNollRuta.style.display = harData ? "" : "none";
     elFraga.style.display = "none"; elNoll.style.display = "";
   }
   const elNollRuta = document.getElementById("nollstall-ruta"), elNoll = document.getElementById("nollstall"), elFraga = document.getElementById("fraga");
   elNoll.addEventListener("click", () => { elFraga.style.display = "block"; elNoll.style.display = "none"; });
   document.getElementById("avbryt").addEventListener("click", () => { elFraga.style.display = "none"; elNoll.style.display = ""; });
   document.getElementById("jaNollstall").addEventListener("click", () => {
-    stat = { landningar: 0, forsok: 0, stjarnor: 0, hogsta: 0 }; sparaStat();
-    tagna = []; sparaMedaljer();
-    niva = 1; spara();
-    document.getElementById("start").textContent = "Starta";
-    startMeny();
+    for (const l of Object.keys(LAGEN)) for (const k of ["niva", "medaljer", "stat"]) LS.del(`moonlander-${l}-${k}`);
+    LS.del("moonlander-master-upplast");
+    bytLage(valtLage === "Master" ? "Easy" : valtLage);
   });
   startMeny();
   document.getElementById("start").addEventListener("click", () => {

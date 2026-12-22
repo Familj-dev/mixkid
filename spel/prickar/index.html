@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b1f3b">
+<link rel="icon" href="../../ikon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Prickar">
+<title>Prickar</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#1b1f3b; --panel:#272c52; --rand:#3a4070; --text:#f5f1e8; --mjuk:#b9bcd6;
+  --accent:#ff8a3d; --klar:#7ddc6a;
+  --font:ui-rounded,"SF Pro Rounded","Nunito",-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+[hidden]{display:none!important}
+button,a.knapp{font:inherit;font-weight:700;color:var(--text);background:var(--panel);border:0;border-radius:14px;
+  min-height:46px;padding:0 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+button:active:not(:disabled),a.knapp:active{transform:scale(.96)}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.stor{background:var(--accent);color:#2b1300;font-size:20px;min-height:58px;padding:0 28px;border-radius:18px}
+header{display:flex;align-items:center;gap:12px}
+h1{margin:0;font-size:24px;flex:1;min-width:0}
+
+/* Banväljaren */
+#valj{max-width:760px;margin:0 auto;
+  padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.intro{color:var(--mjuk);font-size:17px;line-height:1.4;margin:18px 0}
+#fortsatt{width:100%;margin-bottom:10px}
+.pack h2{font-size:21px;margin:28px 0 12px;display:flex;justify-content:space-between;align-items:baseline}
+.pack h2 span{font-size:16px;color:var(--mjuk);font-weight:600;font-variant-numeric:tabular-nums}
+.banor{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:10px}
+.banor button{padding:0;min-height:58px;font-size:19px;border-radius:16px;font-variant-numeric:tabular-nums}
+.banor .klar{background:var(--klar);color:#10310a}
+.banor .nu{background:var(--accent);color:#2b1300;box-shadow:0 0 0 4px #ff8a3d55}
+.banor .last{background:transparent;border:2px solid var(--rand);color:#8f94ba;cursor:default}
+.banor .last svg{width:18px;height:18px}
+
+/* Spelet */
+#spela{height:100%;height:100dvh;display:grid;gap:12px;overflow:hidden;
+  grid-template:"topp" auto "info" auto "plan" minmax(0,1fr) "knappar" auto / minmax(0,1fr);
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#spela header{grid-area:topp}
+#spela h1{font-size:21px;text-align:center}
+#spela h1 small{display:block;font-size:14px;color:var(--mjuk);font-weight:600}
+.info{grid-area:info;width:100%;max-width:560px;margin:0 auto;color:var(--mjuk);font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+.info div:first-child{display:flex;justify-content:space-between;margin-bottom:6px}
+.matare{height:10px;border-radius:9px;background:var(--panel);overflow:hidden}
+.matare i{display:block;height:100%;width:100%;background:var(--klar);transform:scaleX(0);transform-origin:left;transition:transform .15s}
+#ram{grid-area:plan;position:relative;min-width:0;min-height:0}
+#plan{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none;cursor:pointer;display:block}
+.knappar{grid-area:knappar;display:flex;justify-content:center;gap:10px}
+.knappar button{flex:1;max-width:180px}
+@media (orientation:landscape) and (max-height:560px){
+  #spela{grid-template:"plan topp" auto "plan info" auto "plan knappar" 1fr / minmax(0,1fr) 270px;gap:14px}
+  .knappar{align-items:flex-start}
+}
+
+/* Beröm */
+#berom{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#12152bcc;z-index:20}
+.kort{background:var(--panel);border-radius:28px;padding:30px 26px;text-align:center;max-width:380px;width:100%;animation:in .3s cubic-bezier(.2,1.5,.5,1)}
+.kort .fig{font-size:68px;line-height:1.1}
+.kort h2{font-size:34px;margin:6px 0 8px;line-height:1.1}
+.kort p{margin:0 0 22px;font-size:18px;line-height:1.4;color:var(--mjuk)}
+.kort button{width:100%}
+.kort button+button{margin-top:10px;background:transparent;color:var(--mjuk)}
+@keyframes in{from{transform:scale(.7);opacity:0}}
+#konfetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+@media (prefers-reduced-motion:reduce){.kort{animation:none}}
+</style>
+<script src="../../uppdatera.js" data-zon="topp" defer></script>
+</head>
+<body>
+
+<main id="valj">
+  <header>
+    <a class="knapp" href="../../" aria-label="Till familjesidan">⌂</a>
+    <h1>Prickar</h1>
+  </header>
+  <p class="intro">Dra en väg mellan prickarna med samma färg. Vägarna får inte korsa varandra, och alla rutor ska fyllas.</p>
+  <button class="stor" id="fortsatt" type="button"></button>
+  <div id="packar"></div>
+</main>
+
+<main id="spela" hidden>
+  <header>
+    <button type="button" id="tillbaka">‹ Banor</button>
+    <h1 id="titel"></h1>
+    <button type="button" id="siffror" aria-pressed="false" aria-label="Visa siffror på prickarna">1 2 3</button>
+  </header>
+  <div class="info">
+    <div><span id="par"></span><span id="fyllt"></span></div>
+    <div class="matare"><i id="stapel"></i></div>
+  </div>
+  <div id="ram"><canvas id="plan" aria-label="Spelplan"></canvas></div>
+  <div class="knappar">
+    <button type="button" id="angra">Ångra</button>
+    <button type="button" id="omstart">Börja om</button>
+    <button type="button" id="tips">Tips</button>
+  </div>
+</main>
+
+<div id="berom" role="dialog" aria-modal="true" aria-labelledby="bRubrik" hidden>
+  <div class="kort">
+    <div class="fig" id="bFig"></div>
+    <h2 id="bRubrik"></h2>
+    <p id="bText"></p>
+    <button class="stor" type="button" id="nasta"></button>
+    <button type="button" id="tillBanor">Visa alla banor</button>
+  </div>
+</div>
+<canvas id="konfetti" hidden></canvas>
+
+<script>
+(function(){
+  // Banorna är framräknade i förväg: var och en har exakt en lösning, och den fyller alla rutor.
+  // Format: "storlek:rad kolumn + drag (U upp, N ner, V vänster, H höger),…" – sorterade efter svårighet.
+  const BANOR = ["5:02VV,04VN,34NV,22UVVNNNHH,32VU,14NVN",
+"5:00HHN,31VUUH,23UUH,34UU,40HHUUV,33NH",
+"5:00HH,41VUUU,13VV,32NHHUUUUV,31UHHN",
+"5:00NH,31HHUUUVV,12NVVNNHHHHUUUU",
+"5:21UHHNNNH,31HU,42VVUUUUHHHHNNN",
+"5:13NHNN,21NNHHU,32UUV,40UUUUHHHHN",
+"5:14VV,31UU,04VVVVNNNNHHUH,43HUUVV",
+"5:03HNNNVVU,23UVUVVN,40UUHU,44VVVU",
+"5:00HHHHNNN,12VVNNNHHU,31UHHU,44VU",
+"5:04VN,11VNNN,32HU,14NNNVVVUUHUUVV",
+"5:00HN,10NHNH,33UVUUHH,30NHHHHUUUV",
+"5:44UUUUVVVVNNHH,40UHH,11HHNNNVV",
+"5:30NHHHHUUUUVVVN,22VVUU,31HHUUV",
+"5:10UHHHHN,40UUHUHH,31NHHU,44UUVVN",
+"5:00HHHN,21NHH,34NV,42VVUUUHHNHHUU",
+"6:44UUUV,01VNNNNNHHU,33NNHHUUUUUVVVNVNNN,23VN",
+"6:00NNNH,24UVV,32UVUUHHHHNNNNNVVVVVU,23NHN,43VV",
+"6:52HHHUUUUUVVVVVNNH,31VN,33UVUV,41NV,13HNNNVVU",
+"6:02VVNNNHN,11NHHHU,43HUHUUUVVNV,33VNNHHHU,40NH",
+"6:03HHNNNVNVVVU,33VUVU,14NV,45NVVVVVUUUUUHHNH",
+"6:00HHHHHN,22UVVNNNN,24HNNNVVUVUVU,44UVUUH,41NH",
+"6:11UH,14VV,00NNHHHHHUUVV,50UUHHN,41NHHUH,54HUUVV",
+"6:13HN,41UUUHUHHHNN,01VNNNNNHHHHUUVUV,32NH,35NN",
+"6:00HHHHN,25UU,44VUUUVVVNNNN,32NNHHHUUVU,22VNNN",
+"6:11NVNNN,25UV,51UU,44VUUUUHH,10UHHNNNNNHHHUUVU",
+"6:11UH,32UUHUHH,14HNNV,00NNHNNHHUUH,55UV,30NNHHHH",
+"6:05VVVNNN,10UH,31NH,24NNNH,45UUUVVNNNNVVVUUUHU",
+"6:20UUHHHNHN,12VNNVNN,23VNNHNHHUUUUUV,44UV,52VU",
+"6:00NHHHH,32HHHUUUVVVV,24VVVVNNNHHH,31NHHH,45NV",
+"6:50UUUUU,44VVUUUHHH,23HH,05VVVVNNNNNHHHHUUVV",
+"6:22HNHHUUUVVVVVNNNNH,24UVVVNN,50HHHH,55UVVVU",
+"6:42VUVUUUHH,44UHUUUVVNVV,14NV,40NHHHUUVUV,54HU",
+"6:32HHHUUUVV,11NHHHU,45NVVVVVU,44VVVUVUUUHHNH",
+"6:32UUUVVNNN,04HN,52HHUUVUUU,51VU,11NNNHH,55UUUVU",
+"6:11HH,22HHHUU,42UHHHNNV,30NNHHHUH,41UUVUUHHHHN",
+"7:53UUVUUUHHHHNNNNN,01VNNNNNHH,42VUUU,23HNNNNVVVV,66VU,13HHNNN",
+"7:01VNNHH,06VV,11HUH,51VUU,63UHUUVVVN,13NHHNNNNV,43VNNVV,14HHNNNNN",
+"7:04VVVN,22UHHHU,00NNNNHH,26UU,25NH,50HHHUUVVU,55VNVVVV,23HNNHHNNV",
+"7:06VV,26UVV,45HNNVVVVVUUUUH,11HHNHH,36VVNV,60UUUUUUHHH,33VNNHHH",
+"7:10UHH,15UVVNVV,14NNNV,06NNVNNNVVVUU,51UU,33UVVVNNNNHHHHHHUUU",
+"7:16UVVNN,20HUH,10UHHHNNVNVV,55UHUUVU,51HHHUUH,56NVVVVVVUUHHHU",
+"7:04HNN,26UU,42HUU,11NNN,36VVUUVU,66UUVVNVVV,55NVVVVVUUUUUUHHNNN",
+"7:60UUUUUUHHHNNH,52UUUUV,21NNNNHHHUUU,53UU,05HNNNNN,66VUUUUUVU",
+"7:01VNNNNNNHHUUUUH,24UV,15NNVV,51UUUUHUHHHHNNN,65HUUVVVN,63HUH",
+"7:21UUHHHHH,22UHHHHNNNNNVVUVV,35UVVNVVVUUU,34NHN,43VVVNN,51NHH",
+"7:00HHH,04NVNNNVN,26UU,45NNVVVVVUUUUUHHNN,51UUU,35HNNN,53HUUUHUU",
+"7:02NV,10UH,14NVNVV,22VVNNNNHHHHHHUUUUUU,45NVVUV,13UHHNNNVN,52VU",
+"7:11HH,44UUU,66VVVUUUV,23VVNNHNNVV,51VUUUUUHHHHHHNNNNN,54HUUUU",
+"7:03VVVNNNNNNHHHHHHUUUVUV,04HHNN,15VVNNN,31UU,41HUUU,34NHN,51HHH",
+"7:16UV,41UUUHHHH,56UUUVVNVNNNVVV,04VVVVNNNNNHHUUUH,35NVNN,55NH",
+"7:10UHH,20NHNNNHHH,21UH,25UVVNVNNNHHHN,40NN,66UUVVVU,24NHHUUUVVV",
+"7:15HNNN,21NNVNNHHHHHH,34VUUUVVV,30UUHHNNNHHHUUVUUHH,51HHHHH",
+"7:21UUHHHH,06NV,23NVVVUUU,22UHHNHHNNNNVVVU,34HNN,40HN,62UUHHN,50NH",
+"7:03VVVNNNHNNH,15NVVVNN,21UHHHUHHNNNVVVNN,40NNHHHHHHUUV,44NH",
+"7:02HHHHNNNNN,33UVVVUUH,41NHHHUHUUU,43VUVVNNNHHHH,34UUVVV,66VU",
+"8:21UHUHH,32UHUHHUH,07NV,01VNNNHN,61UHUHUHUHHHNNNNVV,46NV,53NVNVVUUU,36VNVNNNV,77VV",
+"8:54UUUVUUHHHN,14HN,00HHNNVNN,07NNVN,33VN,71HUUVVUUUUH,55NV,70UH,43NNNHHHUUUVU,77UUUU",
+"8:03VVV,17NVVVUUH,07VNV,51UU,35VVUVV,55NNVVUVVVUUUUUHHH,32NNHHN,77VUUUVVV,70HH,36HNNN",
+"8:01NH,02HHHH,07NVN,25UVVNVVNNHNN,60UUUUUU,32HNNHNNHHHUUUUU,55UV,65HUUUVVU,70HUU,72HU",
+"8:00HHHHNHHNNVVVVUV,42VU,51VUUUUHHHNHH,05HHNNNNV,67UV,60HHUHUHHNNN,54NV,74VVVV,66NH",
+"8:00HHHHH,06HNN,75HHUUUUVUVVVUVVVNNN,16VV,44UVVU,46NNVVNVVVUU,35NNVVU,70UU,21NNHNNH",
+"8:00HHH,10HHHHHH,24VNVV,04HHHNNNNNVNVVVV,22VVNNHHNHHHUU,43HU,46UUV,74HHHU,51VNN,61NHH",
+"8:13UVVVNNNNNNNHHH,17UVVVNNVVNNN,16NH,43NNVVUUUUUH,45NN,15NNHHNNNN,46NNNVVUUUUV",
+"8:41HHUU,27UUVVVVVVVNNNHHU,35UU,40NH,21UHHHNNNHHNN,71HU,61VN,52HN,73HU,54HNNHHUUUUVUU",
+"8:16UH,15VVNN,20UUH,22NNHNHHNH,47UVV,41NH,64NHHHUUVUVVUUHHHU,61HH,05VVVNVNNVNNNNHHH",
+"8:01HHHHH,00NHN,20NHHUUHHHHHU,36VV,66UU,51HHHNHNHHUUUUUVVVVN,55UV,74VUVV,72VVUUUHHH",
+"8:11HH,23HUUHHHNNNNNNNVVUV,03VVVNNNHNHHHHHNN,36UUV,21HNHHHU,40NHHHHH,72VV,74VUVVV",
+"8:27UUVV,10UHHHNNV,31HNHHHUU,73VUVUUVUUHUH,33HU,65HHUUUVUUVVU,63UV,50NNH,46NVVNNHHH",
+"8:00HHH,24VVV,40HNNHH,26NNNNNVVVVV,16VNNVVNNH,44HNNV,70UU,77UUUUUUUVVVNVVVVNNHHNN",
+"8:21UV,16VVVVNNVNNHHHUU,00HHHHHHHNNVVV,36HN,42HUU,64NVVVVUUUUU,63VV,46NH,35NNNH,75HHU",
+"8:71VUU,16NVVN,04VVV,45UHHNNNN,12VNN,33NH,27UUVVNVVNVNNNHHHN,73VUVUUVUUUU,63HNHHUUU",
+"8:00NN,07VVVNNVVV,12HU,36UVU,02VN,55VUVUVVV,53NHNHHHUUUUUUV,34HNHNNV,62UUVVNNN,51NNHH",
+"8:25UVUVVVNNN,07NN,12NNH,37VUUUV,44VVVVUUUU,13NHNHNHHNNNVVVVVVUU,53HH,52NHHHHU,70UU",
+"8:33NVVU,07NNNVVUUVVVVN,51VUUUUUHH,03HHHNN,71HHUUHH,70UHHU,56NVVN,75HHUUUVVVUUVVN",
+"8:25NHHUUUVVVVVVNNNNHN,14HHN,00NNNNNNNHHHHHUU,22NHNN,46VVUUVUV,54NVVVU,66UHU,67NV",
+"9:11HH,08NVV,88UUUVUUVUVUUHH,24UUVVVVNNNN,48UUV,52UU,54UHHN,61HHUU,35VVUVVNNNVNNHHHHUHU,75HU,80HHHHHHHUU",
+"9:37UUVVVN,70NHHHHUHUHHUUHUUUUVVVVVVVVNNH,13NNHH,25HNNN,55UV,54NVVUVU,11HNNNHN,73VVUVUUUH,58NNVV,85HHH",
+"9:00HHHHHHNHNNVVVVVV,07HN,22UVV,26VUV,24VU,51VNNN,72HUUUH,74UUHHNH,28NN,21VNNHHNNVNNHHHHHHHUUUVUVV,77VVU",
+"9:11HHUHHHHNNVV,02VVNNNH,21HNNVVN,08NNNVV,44UH,88UUUUVVVNVVUUUHUHH,71HU,63HH,52VNVNNHHHUH,84HUHU,86HUUUV",
+"9:23VVU,03HHNNNNV,17NNNHNNNNVVVUVUUV,30UU,63VUUHUHUUVVUVV,76UVU,32VNVN,51NN,38UUUVVNNNNNHNN,72NVVUU,84VU",
+"9:01HHH,00NHHH,16HH,55VVUUUHUHUHHH,31VU,81VUUHHHNHNHHHHUUUUUUVVVN,75HHUUUUV,40HHUUV,52VV,34NHHNNVV,71HNH",
+"9:03VVVNN,13VVNNV,05VNNNVNNNV,18UVVNNNH,66NVVUUUHUUU,47VNVN,80UUUUHHUUH,77UU,17NHNNNNNNVVVVVUV,82VUUUH",
+"9:04HHH,12VV,13NVVNNNNNH,08NVVVNNHH,03VVV,46HNNHNNVV,26HHNNN,74NH,14NNNHNHNNH,42NNHNNVVVUUUUUU,32HNNHNHN",
+"9:01HHH,00NHHHN,16HU,24UHUH,41UHHHHUHHHUU,22VVNNNHHUHHHHNH,47UV,38NN,64NVVVU,60NNHHHHHUHH,62HUHHNHHHNNVV",
+"9:03VNV,14VNVVN,01VNNNNHHUHHUHUUV,17NNNVVU,50HHHU,74UUU,63NNHHUUUHHHUUUUUVVNNN,86UUHHN,61VNNHH,71HU,88VU",
+"9:57UUUUVVVVVUVVNN,03HHHHHNNNNNNVVVUVVUUHH,36UVVVVNNN,56UVV,63HN,11NNVNNNNH,73VUVUU,78VVVNVVVVV,86HH",
+"9:10UHHHHH,26UH,06HHNN,36NHNN,22HHNHNNHNNHHUUUUVU,33VVN,80HHHUUU,72UV,75UVUUVVNVVUUUHUHHHHN,71VU,74NHHHH",
+"9:14UVVVVNN,37NNNHNNV,05HHNNVNN,13VVNNVNNNNHH,16VNNNVNNHNNVVVVV,52HUUHU,58UUUUU,55HN,74VUVVUUHUUH,77VN",
+"9:10UH,06HHNNN,26VVUV,20HU,75VUUUUH,45HUHUUVVUVVVNNHNNNNN,81VUUUUUHH,41NNNHNHHHHUUVU,62UU,87HUUUUV,56HNN",
+"9:17UV,25NNVVUUV,34UUVVVN,47UUVUVUVVVVVNNNHH,55VVNNHHHH,08NNNNNVVUU,64HHHHN,71UUHU,62NNVVUUUUH,88VVVVV",
+"9:25UH,06HHNNNVV,14NNH,20UUHHNNNNVVNNHHHN,26HU,30HUU,05VVNNNNHHHHHNNVNVVN,51HHHHHH,66VVNNVVUV,81VU,78NVV",
+"9:20UU,28UUVVVVVVVNN,40UH,45UV,44VUVUUH,42VNN,72UUHHHHN,74NHHHHUUUUUVUUVVVNV,25HNNHNNNVVUVVNNVVU,50NNN",
+"9:01HHH,00NNHHHHHHU,71UVUUUHHHHHHHUU,42HH,41NHHH,11HHHHUHHHNNNNNVVN,64VVN,47VVNNNVVNVVVU,67NVNVV,68NNV",
+"9:08VVNNNV,14VNNN,42UUUVVNNNNNH,27NNVVVUUHUUVVVVV,65VUVVVUUU,17HNNNNN,70NH,82UV,55HNNVV,57NN,78NVVVVVUUV",
+"9:17UH,84UUUHHHHUUUU,01VN,11HUHHHHNNHNNVVVUU,53NNNVVVUUUUUUHHHUHHNNH,51UUHH,43VNN,88UUVVV,72VU,85UH,86HU",
+"10:07NH,89VVVNVVVUUHUHUHUHUUH,13HHN,24NHHUUUVVV,45VVUUVVU,61UHUUVVUUUHHN,54VNVNVN,68UUUHUUUV,41VNN,57NVNVNV,77HHUUU,97HH,82NVVUU",
+"10:47VUUUUVVVVVVNNNHHNNV,11HH,19VN,21HHH,09VVNNNHNNNNVVUVUUVVNNV,33HHUUV,95HHHHUUUUUUU,56HN,41VNNH,75NHHH,94VVVVUU,54NNNVVV,71HH",
+"10:45HHHUUVVUUVVVVVVNNNH,09VV,11HHH,17HHNNNNNV,21HNHNNVN,23HHU,55VUUHHH,42VVNNNNHHUHUHHHHNH,51NN,58VV,90HHHUHH,74HHNHHHU,99VVVVV",
+"10:18NV,11HNHN,21VUUHHHN,48UVVUVV,06VV,88UVVVUUVUVVUVVNNNNNNHHUUU,41NH,34HN,46HNHHUUUUUVVNVVV,99VVUVVVUUVU,81UU,73NNHHH,89UUVVVU",
+"10:10UHHHNNNNHH,04HHH,18VVVVNNHHNNNHNNN,08HNN,22NVNN,89UUUUVVUUVV,39VU,42NNHHH,53HH,70NNHHHHHHUUVVVV,68UV,12VNVNNNNHNNHHHH,78NNH",
+"10:18UH,26UVVNNNH,19NVVUUVVVVVVVNNH,11HHNNN,50UU,57UH,85HHNHHUUUUUUVVVVU,65HHHU,42NHNNNHNHH,88UVVVVUUHHU,22NVNNNVNN,90HUU,93VUUU",
+"10:24UUV,01HNHNNVV,67UUUHUUVV,00NHNH,20NNHHHHUHUUUHHHHNNNN,27VNNV,95VVVV,61HNNH,99VVVUVUUVU,55HNNHHUUU,84UVUUVVVNNH,90UH,87HHUUU",
+"10:06HHHNNNNN,13NN,30UUUHHHHNNHH,05NHHN,40NNHHHHHHHHUUVVUVVNVVUUUV,54VVVUUU,18NNV,45NHH,86VVVVUVVNN,73HHH,81NHHHHHHUU,99VUU,89UU",
+"10:30UUUHHHHHHNNN,15NNNHHNNVNNNHHHUUUUUUUVU,07NNNHNNNN,19UV,56VVUUUUVVV,31UH,52NNVVUUU,61UUHUHU,74VUUU,84VVVV,77NH,90HHHHHUUUV",
+"10:18VVNVVV,29UUVVVVNVVV,04VVVNNHNHH,88UUUUVUVVNVVV,27HNHNNNNNNVVVVUUHUHU,52VUU,54VNVVVUUUUUU,71VNN,46NVNVNVVNV,86HU,93VV,94UV",
+"10:05VVVVV,31UHUHH,96UHHHUUUUUUUUVVVNVNVVNNNH,36UHUH,32NVN,35VN,46VN,81UUHU,74NV,28NNNNN,11VNNNNNNNNHHUUHUHHHUHUU,93HHUUHHU,97HH",
+"10:72UVUVUUUUUHHHN,28UVUVVV,08HNNNNNNNNNV,16VV,75UHHUUVU,56VUUVV,81UVU,12VNNNHNHNN,32UHHHHHNHNNNNNVNVVVVUV,77VNVVUUUUV,80NHH",
+"10:11UV,09VV,15VV,51VUUUU,23NV,28NNV,90HUUHHUUUHUU,58NV,80UUHHUUVUUHUUHHHHNNVNNNVNNNV,87VVUUHUH,76HHN,96HHHUUUUUUUUVVNNVN,95VVVU",
+"10:18NNNVVNVVVVVUUUUH,13NV,04HNNH,03VVVNN,17NNVVNVV,42UHHUU,30NNNHHHHHHHUHHUUUUUVVVN,70HHNHHN,87HHUUV,93VV,78VVN,90UH,73HHNNHHHH",
+"10:10UHHHHNNNH,07HHNNNNNVVVNVVUUVUUV,06NHH,13VVNVNNNNNNN,27HNNVVVN,37VUVUU,32VNNNNNNHH,42NNNNHHN,53NNHHHNHHU,77UHHNNNVVVVU",
+"10:82VVUUHUUUUUUHHHHHHHNNNN,32UU,71HHUUUHUUUHH,33UU,17NVVNNH,09NNNNN,47UV,42NN,50UUUUU,88UVUVVNN,87NHHUUUVUVVVVNNNVNVVV,76NNVV",
+"10:33NVVVUUUUH,03HN,57UVUUUHHHNNNNNNNNVV,22HU,37UH,32VUUHU,85VUUUUUUHUUHHHH,65UUU,92VVUUUU,82VUUUHHN,67VU,88VVNVVVUUVU,75HHHUUUU",
+"10:04HNNNHHNHHU,16UHH,18VNV,38UHUU,41UUUH,44HN,23VNNHNH,90HHUHHHHHHHUUVVVVVVVUVVUUUUUHHHNHNNV,46NHHH,81VUU,61NHHHHHHH,93HHHHHH",
+"10:01VN,27VVN,50HNN,15VNNV,16HHNNVVNVVVVNNN,47HNNVNNVVVUU,76VU,66UH,13NVNV,90HHHHHHH,55VVNNNVVVUU,41VUUHUHUHHHHHHHNNNNNNNVN,89NV",
+"10:02NN,00NN,38VUUV,88UHUU,62VUU,43HNN,68UUHUUUU,01NNNVNNNNHH,84UVUUVUUHUUUHHHHHNN,14NNHNNHNNNNVVVUVVV,65NN,89NVVUUUUUVUUVU,92VV",
+"10:00HHHNN,05VNN,34VVUUVVN,17HNNV,30HU,84UHUUUUUUHUHHHNNNNVV,57HNNNNVV,64UUVVVVNNNN,59NNNN,92UUVUUHH,62HNNNHHUHU,87UUVUUUUH,81NV",
+"10:02VNNNNHHN,17HNNVVVVN,25VV,14HHNH,33VUUHUHHHHHHNNNNV,56VVNVVUV,70NNHHHHHHHHHUUUUVVUVV,65HNHN,81HHH,86VUVVVVUVUUUUUU,88UUV",
+"10:18NNHNNNVNVVVUUVUVVUVUUUHHHHH,36UUVVVVN,25VV,29UU,08VNNNNVVUVV,81HHU,57HU,41NNN,56NH,74UV,79NNVVVV,53VNN,00NNNNNNNNNHHHHUHHHH",
+"10:31UU,83VVUUHUHH,51UHUUUUVVNNN,26VVVUUHHHHHHN,34HNN,47HU,44VU,72HUHHHUUUHU,14HHHHNHNNNVVNNVVV,86VV,79NNV,40NNNNNHHHHHHHUHUUH",
+"10:46UUUVUVVVVV,06HH,87UHUUUHUUUU,17HNN,27NNNVVUUUVUVVVVNNNNNHNNHHH,23VVNNN,52UH,53HUUVV,59NNNN,63HH,62NHHHNNVVVVVUU,67VNNNHHU"].map(s => {
+    const [n, rest] = s.split(':'), N = +n;
+    const D = { U:-N, N:N, V:-1, H:1 };
+    return { n:N, vagar: rest.split(',').map(p => {
+      const v = [(+p[0]) * N + (+p[1])];
+      for (const d of p.slice(2)) v.push(v[v.length - 1] + D[d]);
+      return v;
+    }) };
+  });
+  const FARGER = ['#ff4545','#3d7dff','#ffe13b','#1fab45','#ff9326','#55e6f7','#ff6bd6','#f6f6f6','#9b51ff','#a8683d','#b9f73e','#8b91ad','#0d8c8c'];
+  const BEROM = [
+    ['🎉','Jättebra!'],['⭐','Snyggt jobbat!'],['🏆','Mästerligt!'],['🚀','Vilken raket du är!'],['🦊','Smart som en räv!'],
+    ['🌈','Så fint det blev!'],['💪','Starkt kämpat!'],['🧠','Vilken hjärna!'],['👏','Bravo!'],['🔥','Du är grym!'],
+    ['🦉','Klokt tänkt!'],['✨','Strålande!'],['🥳','Hurra, du klarade det!'],['🐬','Superklurigt löst!']
+  ];
+  const $ = id => document.getElementById(id);
+  const plan = $('plan'), ctx = plan.getContext('2d'), ram = $('ram');
+
+  /* ---------- sparat läge ---------- */
+  const NYCKEL = 'prickar-v1';
+  let sparat = { klara:0, vagar:{}, siffror:false };   // klara = antal avklarade banor i rad
+  try {
+    const s = JSON.parse(localStorage.getItem(NYCKEL) || 'null');
+    if (s && typeof s === 'object') {
+      sparat.klara = Math.max(0, Math.min(BANOR.length, s.klara | 0));
+      if (s.vagar && typeof s.vagar === 'object') sparat.vagar = s.vagar;
+      sparat.siffror = !!s.siffror;
+    }
+  } catch(e){}
+  function spara(){ try { localStorage.setItem(NYCKEL, JSON.stringify(sparat)); } catch(e){} }
+
+  /* ---------- banväljaren ---------- */
+  const LAS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  function visaBanor(){
+    $('spela').hidden = true; $('berom').hidden = true; $('valj').hidden = false; stoppaKonfetti(); bana = -1;
+    const nu = sparat.klara, allt = nu >= BANOR.length;
+    $('fortsatt').textContent = allt ? 'Alla banor klara! Spela från början' : (nu ? 'Fortsätt med bana ' + (nu + 1) : 'Börja spela');
+    const ut = $('packar'); ut.textContent = '';
+    for (let n = 5; n <= 10; n++){
+      const ix = BANOR.map((b, i) => i).filter(i => BANOR[i].n === n);
+      const pack = document.createElement('section'); pack.className = 'pack';
+      const h = document.createElement('h2'); h.textContent = n + ' × ' + n;
+      const antal = document.createElement('span'); antal.textContent = ix.filter(i => i < nu).length + ' av ' + ix.length;
+      h.appendChild(antal);
+      const g = document.createElement('div'); g.className = 'banor';
+      ix.forEach(i => {
+        const b = document.createElement('button'); b.type = 'button';
+        if (i > nu){ b.className = 'last'; b.disabled = true; b.innerHTML = LAS; b.setAttribute('aria-label', 'Bana ' + (i + 1) + ', låst'); }
+        else {
+          b.textContent = i + 1; b.className = i < nu ? 'klar' : 'nu';
+          b.setAttribute('aria-label', 'Bana ' + (i + 1) + (i < nu ? ', klar' : ''));
+          b.addEventListener('click', () => oppna(i));
+        }
+        g.appendChild(b);
+      });
+      pack.append(h, g); ut.appendChild(pack);
+    }
+    const mal = ut.querySelector('.nu');
+    if (mal && nu > 14) mal.scrollIntoView({ block:'center' }); else window.scrollTo(0, 0);
+  }
+
+  /* ---------- spelläge ---------- */
+  let bana = -1, N = 5, losning = [], prick = [], vagar = [], historik = [], last = false, ruta = 40;
+  let drag = null;   // { k: färg, bas: alla vägar när draget började, x, y }
+
+  const granne = (a, b) => { const r = Math.abs((a / N | 0) - (b / N | 0)), c = Math.abs(a % N - b % N); return r + c === 1; };
+  const kopplad = k => { const v = vagar[k]; return v.length > 1 && prick[v[0]] === k && prick[v[v.length - 1]] === k; };
+  const kopia = v => v.map(x => x.slice());
+
+  // Kontrollerar att sparade vägar fortfarande är giltiga för banan
+  function giltig(v){
+    if (!Array.isArray(v) || v.length !== losning.length) return false;
+    const tagna = new Set();
+    return v.every((p, k) => Array.isArray(p) && p.every((c, i) => {
+      if (!Number.isInteger(c) || c < 0 || c >= N * N || tagna.has(c)) return false;
+      tagna.add(c);
+      if (i === 0) return prick[c] === k;
+      return granne(c, p[i - 1]) && (prick[c] === -1 || (prick[c] === k && i === p.length - 1));
+    }));
+  }
+
+  function oppna(i){
+    if (i > sparat.klara || i >= BANOR.length) return;
+    bana = i; N = BANOR[i].n; losning = BANOR[i].vagar;
+    prick = new Array(N * N).fill(-1);
+    losning.forEach((v, k) => { prick[v[0]] = k; prick[v[v.length - 1]] = k; });
+    const s = sparat.vagar[i];
+    vagar = giltig(s) ? kopia(s) : losning.map(() => []);
+    historik = []; drag = null; last = false;
+    $('valj').hidden = true; $('berom').hidden = true; $('spela').hidden = false; stoppaKonfetti();
+    window.scrollTo(0, 0);
+    $('titel').textContent = 'Bana ' + (i + 1);
+    const sm = document.createElement('small'); sm.textContent = N + ' × ' + N; $('titel').appendChild(sm);
+    storlek(); info();
+  }
+
+  function info(){
+    const par = losning.filter((_, k) => kopplad(k)).length;
+    const fyllda = new Set([].concat(...vagar)).size;
+    $('par').textContent = 'Par: ' + par + ' av ' + losning.length;
+    $('fyllt').textContent = 'Fyllt: ' + Math.floor(100 * fyllda / (N * N)) + ' %';
+    $('stapel').style.transform = 'scaleX(' + fyllda / (N * N) + ')';
+    $('angra').disabled = !historik.length; $('angra').style.opacity = historik.length ? 1 : .45;
+    return par === losning.length && fyllda === N * N;
+  }
+
+  // Nuvarande väg har företräde: andra vägar kapas där den går fram, och växer tillbaka om man backar.
+  function kapa(k, bas){
+    const min = new Set(vagar[k]);
+    bas.forEach((p, j) => {
+      if (j === k) return;
+      const i = p.findIndex(c => min.has(c));
+      vagar[j] = i < 0 ? p.slice() : p.slice(0, i);
+      if (vagar[j].length === 1 && p.length > 1) vagar[j] = [];
+    });
+  }
+
+  // Försöker ta ett steg till ruta c. Ger false om det inte går.
+  function steg(c){
+    const k = drag.k, v = vagar[k], i = v.indexOf(c);
+    if (i >= 0){ v.length = i + 1; return true; }
+    if (kopplad(k) || !granne(c, v[v.length - 1])) return false;
+    if (prick[c] !== -1 && prick[c] !== k) return false;
+    v.push(c); return true;
+  }
+
+  function rutaVid(e, klam){
+    const r = plan.getBoundingClientRect();
+    let x = Math.floor((e.clientX - r.left - KANT) / ruta), y = Math.floor((e.clientY - r.top - KANT) / ruta);
+    if (klam){ x = Math.max(0, Math.min(N - 1, x)); y = Math.max(0, Math.min(N - 1, y)); }
+    return x < 0 || y < 0 || x >= N || y >= N ? -1 : y * N + x;
+  }
+  function punkt(e){ const r = plan.getBoundingClientRect(); drag.x = e.clientX - r.left; drag.y = e.clientY - r.top; }
+
+  plan.addEventListener('pointerdown', e => {
+    if (last || drag || (e.pointerType === 'mouse' && e.button)) return;
+    const c = rutaVid(e); if (c < 0) return;
+    let k = prick[c];
+    const fore = kopia(vagar);
+    if (k >= 0) vagar[k] = [c];
+    else {
+      k = vagar.findIndex(v => v.includes(c)); if (k < 0) return;
+      vagar[k].length = vagar[k].indexOf(c) + 1;
+    }
+    e.preventDefault();
+    drag = { k, bas:fore, id:e.pointerId };
+    try { plan.setPointerCapture(e.pointerId); } catch(err){}
+    punkt(e); info(); rita();
+  });
+
+  plan.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    punkt(e);
+    const mal = rutaVid(e, true);
+    // Vid snabba drag hoppar fingret över rutor, så vi går dit ett steg i taget
+    for (let s = 0; s < 2 * N; s++){
+      const v = vagar[drag.k], h = v[v.length - 1];
+      if (h === mal) break;
+      if (v.includes(mal)){ steg(mal); break; }
+      const dx = mal % N - h % N, dy = (mal / N | 0) - (h / N | 0);
+      const a = dx ? h + Math.sign(dx) : -1, b = dy ? h + Math.sign(dy) * N : -1;
+      const val = Math.abs(dx) >= Math.abs(dy) ? [a, b] : [b, a];
+      if (!val.some(c => c >= 0 && !v.includes(c) && steg(c))) break;
+    }
+    kapa(drag.k, drag.bas);
+    info(); rita();
+  });
+
+  function slapp(e){
+    if (!drag || e.pointerId !== drag.id) return;
+    const bas = drag.bas, k = drag.k; drag = null;
+    if (vagar[k].length === 1) vagar[k] = [];
+    if (JSON.stringify(bas) !== JSON.stringify(vagar)) historik.push(bas);
+    efter();
+  }
+  plan.addEventListener('pointerup', slapp);
+  plan.addEventListener('pointercancel', slapp);
+  // Så att "dra ner för att uppdatera" aldrig startar från spelplanen
+  plan.addEventListener('touchstart', e => { e.stopPropagation(); e.preventDefault(); }, { passive:false });
+  plan.addEventListener('contextmenu', e => e.preventDefault());
+
+  function efter(){
+    const vann = info(); rita();
+    if (vann) klarat();
+    else { sparat.vagar[bana] = kopia(vagar); if (!vagar.some(v => v.length)) delete sparat.vagar[bana]; spara(); }
+  }
+
+  $('angra').addEventListener('click', () => { if (last || drag || !historik.length) return; vagar = historik.pop(); efter(); });
+  $('omstart').addEventListener('click', () => {
+    if (last || drag || !vagar.some(v => v.length)) return;
+    historik.push(kopia(vagar)); vagar = losning.map(() => []); efter();
+  });
+  $('tips').addEventListener('click', () => {
+    if (last || drag) return;
+    // Ritar rätt väg för ett par som ännu inte ligger rätt
+    const ratt = k => { const v = vagar[k].join(), l = losning[k]; return v === l.join() || v === l.slice().reverse().join(); };
+    const k = losning.findIndex((_, i) => !ratt(i)); if (k < 0) return;
+    const bas = kopia(vagar); historik.push(bas);
+    vagar[k] = losning[k].slice(); kapa(k, bas); efter();
+  });
+  function siffror(){ $('siffror').setAttribute('aria-pressed', sparat.siffror); $('siffror').style.background = sparat.siffror ? 'var(--accent)' : ''; $('siffror').style.color = sparat.siffror ? '#2b1300' : ''; }
+  $('siffror').addEventListener('click', () => { sparat.siffror = !sparat.siffror; spara(); siffror(); rita(); });
+  $('tillbaka').addEventListener('click', visaBanor);
+  $('tillBanor').addEventListener('click', visaBanor);
+  $('fortsatt').addEventListener('click', () => oppna(sparat.klara >= BANOR.length ? 0 : sparat.klara));
+
+  /* ---------- beröm ---------- */
+  let forra = -1;
+  function klarat(){
+    last = true;
+    const i = bana, nyKlar = i === sparat.klara;
+    if (nyKlar) sparat.klara = i + 1;
+    delete sparat.vagar[i]; spara();
+    let b; do { b = Math.floor(Math.random() * BEROM.length); } while (b === forra); forra = b;
+    let [fig, rubrik] = BEROM[b];
+    const sista = i === BANOR.length - 1, packSlut = !sista && BANOR[i + 1].n !== N;
+    let text = 'Bana ' + (i + 1) + ' är klar.';
+    if (!sista && nyKlar) text += ' Bana ' + (i + 2) + ' är upplåst!';
+    if (packSlut && nyKlar){ fig = '🏅'; rubrik = 'Alla ' + N + ' × ' + N + ' klara!'; text = 'Otroligt bra! Nu väntar större banor med ' + (N + 1) + ' × ' + (N + 1) + ' rutor.'; }
+    if (sista){ fig = '👑'; rubrik = 'Du är prickmästare!'; text = 'Du har klarat den allra svåraste banan. Fantastiskt!'; }
+    $('bFig').textContent = fig; $('bRubrik').textContent = rubrik; $('bText').textContent = text;
+    $('nasta').textContent = 'Nästa bana'; $('nasta').hidden = sista;
+    konfetti();
+    setTimeout(() => { if (bana === i && last){ $('berom').hidden = false; (sista ? $('tillBanor') : $('nasta')).focus({ preventScroll:true }); } }, 700);
+  }
+  $('nasta').addEventListener('click', () => oppna(bana + 1));
+
+  const kf = $('konfetti'); let kfId = 0;
+  function stoppaKonfetti(){ cancelAnimationFrame(kfId); kf.hidden = true; }
+  function konfetti(){
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    stoppaKonfetti(); kf.hidden = false;
+    const W = kf.width = innerWidth, H = kf.height = innerHeight, k = kf.getContext('2d');
+    const bitar = Array.from({ length:130 }, (_, i) => ({ x:W * Math.random(), y:-20 - Math.random() * H * .5, vx:(Math.random() - .5) * 90,
+      vy:190 + Math.random() * 230, r:Math.random() * 6, vr:(Math.random() - .5) * 9, s:7 + Math.random() * 8, f:FARGER[i % 9] }));
+    let t0 = performance.now(), start = t0;
+    (function steg(t){
+      const dt = Math.max(0, Math.min(.05, (t - t0) / 1000)); t0 = t; k.clearRect(0, 0, W, H);
+      bitar.forEach(b => { b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt;
+        k.save(); k.translate(b.x, b.y); k.rotate(b.r); k.scale(1, Math.cos(b.r * 2)); k.fillStyle = b.f; k.fillRect(-b.s / 2, -b.s / 3, b.s, b.s * .66); k.restore(); });
+      if (t - start < 5000) kfId = requestAnimationFrame(steg); else kf.hidden = true;
+    })(t0);
+  }
+
+  /* ---------- ritning ---------- */
+  const KANT = 3;
+  function storlek(){
+    if (bana < 0) return;
+    const w = ram.clientWidth, h = ram.clientHeight; if (!w || !h) return;
+    ruta = Math.max(20, Math.min(110, Math.floor((Math.min(w, h) - 2 * KANT) / N)));
+    const px = ruta * N + 2 * KANT, dpr = window.devicePixelRatio || 1;
+    plan.width = px * dpr; plan.height = px * dpr; plan.style.width = plan.style.height = px + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); rita();
+  }
+  const mx = c => KANT + (c % N + .5) * ruta, my = c => KANT + ((c / N | 0) + .5) * ruta;
+  function rundad(x, y, w, h, r){
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+  function rita(){
+    if (bana < 0) return;
+    const px = ruta * N + 2 * KANT, g = ruta * .035;
+    ctx.clearRect(0, 0, px, px);
+    const farg = new Array(N * N).fill(-1);
+    vagar.forEach((v, k) => v.forEach(c => farg[c] = k));
+    for (let c = 0; c < N * N; c++){
+      const x = KANT + c % N * ruta + g, y = KANT + (c / N | 0) * ruta + g, s = ruta - 2 * g;
+      rundad(x, y, s, s, ruta * .16); ctx.fillStyle = '#10132a'; ctx.fill();
+      if (farg[c] >= 0){ ctx.globalAlpha = .27; ctx.fillStyle = FARGER[farg[c]]; ctx.fill(); ctx.globalAlpha = 1; }
+    }
+    ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = ruta * .36;
+    vagar.forEach((v, k) => {
+      if (v.length < 2) return;
+      ctx.strokeStyle = FARGER[k]; ctx.beginPath(); ctx.moveTo(mx(v[0]), my(v[0]));
+      for (let i = 1; i < v.length; i++) ctx.lineTo(mx(v[i]), my(v[i]));
+      ctx.stroke();
+    });
+    prick.forEach((k, c) => {
+      if (k < 0) return;
+      ctx.fillStyle = FARGER[k]; ctx.beginPath(); ctx.arc(mx(c), my(c), ruta * .34, 0, 7); ctx.fill();
+      if (sparat.siffror){
+        ctx.fillStyle = [0, 1, 3, 8, 9, 12].includes(k) ? '#fff' : '#10132a';
+        ctx.font = '800 ' + ruta * .38 + 'px ui-rounded,-apple-system,"Segoe UI",Roboto,sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(k + 1, mx(c), my(c) + ruta * .02);
+      }
+    });
+    if (drag){ ctx.globalAlpha = .3; ctx.fillStyle = FARGER[drag.k]; ctx.beginPath(); ctx.arc(drag.x, drag.y, Math.max(26, ruta * .6), 0, 7); ctx.fill(); ctx.globalAlpha = 1; }
+  }
+  if (window.ResizeObserver) new ResizeObserver(storlek).observe(ram);
+  window.addEventListener('resize', storlek);
+
+  siffror(); visaBanor();
+})();
+</script>
+</body>
+</html>

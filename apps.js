@@ -40,6 +40,15 @@ window.APPAR = [
     beskrivning: "Bygg väggar och stäng in de studsande bollarna – fyll 75 % av planen."
   },
   {
+    namn: "Prickar",
+    adress: "spel/prickar/",
+    kategori: "Spel",
+    for: ["barn", "vuxen"],
+    taggar: ["pussel", "logik", "färger"],
+    ikon: "🟡",
+    beskrivning: "Dra vägar mellan prickar med samma färg och fyll alla rutor."
+  },
+  {
     namn: "Matteläraren",
     adress: "larospel/mattelararen/",
     kategori: "Lärospel",

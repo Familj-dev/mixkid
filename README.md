@@ -8,3 +8,4 @@ Familjens samling av spel och lärospel. Publiceras gratis med GitHub Pages.
 - `spel/snake/` – Snake
 - `uppdatera.js` – dra ner för att ladda om senaste versionen (ingår på alla sidor)
 - `spel/bollfangaren/` – Bollfångaren (i stil med JezzBall)
+- `spel/prickar/` – Prickar (koppla ihop färgerna, 120 banor från 5×5 till 10×10)

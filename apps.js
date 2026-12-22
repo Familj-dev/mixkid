@@ -49,6 +49,15 @@ window.APPAR = [
     beskrivning: "Dra vägar mellan prickar med samma färg och fyll alla rutor."
   },
   {
+    namn: "Kullabyrinten",
+    adress: "spel/kullabyrint/",
+    kategori: "Spel",
+    for: ["barn", "vuxen"],
+    taggar: ["labyrint", "kula", "luta", "balans"],
+    ikon: "🎱",
+    beskrivning: "Luta plattan och rulla kulan till målet utan att falla i hålen."
+  },
+  {
     namn: "Matteläraren",
     adress: "larospel/mattelararen/",
     kategori: "Lärospel",

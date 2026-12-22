@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b1f3b">
+<link rel="icon" href="../../ikon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Labyrint">
+<title>Kullabyrinten</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#1b1f3b; --panel:#272c52; --rand:#3a4070; --text:#f5f1e8; --mjuk:#b9bcd6;
+  --accent:#ff8a3d; --klar:#7ddc6a;
+  --font:ui-rounded,"SF Pro Rounded","Nunito",-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+[hidden]{display:none!important}
+button,a.knapp{font:inherit;font-weight:700;color:var(--text);background:var(--panel);border:0;border-radius:14px;
+  min-height:46px;padding:0 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+button:active:not(:disabled),a.knapp:active{transform:scale(.96)}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button.stor{background:var(--accent);color:#2b1300;font-size:20px;min-height:58px;padding:0 28px;border-radius:18px}
+header{display:flex;align-items:center;gap:12px}
+h1{margin:0;font-size:24px;flex:1;min-width:0}
+
+/* Banväljaren */
+#valj{max-width:760px;margin:0 auto;
+  padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.intro{color:var(--mjuk);font-size:17px;line-height:1.4;margin:18px 0}
+#fortsatt{width:100%;margin-bottom:10px}
+.pack h2{font-size:21px;margin:28px 0 12px;display:flex;justify-content:space-between;align-items:baseline}
+.pack h2 span{font-size:16px;color:var(--mjuk);font-weight:600;font-variant-numeric:tabular-nums}
+.banor{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:10px}
+.banor button{padding:0;min-height:58px;font-size:19px;border-radius:16px;font-variant-numeric:tabular-nums}
+.banor .klar{background:var(--klar);color:#10310a}
+.banor .nu{background:var(--accent);color:#2b1300;box-shadow:0 0 0 4px #ff8a3d55}
+.banor .last{background:transparent;border:2px solid var(--rand);color:#8f94ba;cursor:default}
+.banor .last svg{width:18px;height:18px}
+
+/* Spelet */
+#spela{height:100%;height:100dvh;display:grid;gap:12px;overflow:hidden;
+  grid-template:"topp" auto "info" auto "plan" minmax(0,1fr) / minmax(0,1fr);
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#spela header{grid-area:topp}
+#spela h1{font-size:21px;text-align:center}
+.info{grid-area:info;width:100%;max-width:560px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  color:var(--mjuk);font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+.info b{display:block;color:var(--text);font-size:21px;line-height:1.2}
+.pass{width:46px;height:46px;border-radius:50%;background:#9bdc4a;position:relative;box-shadow:inset 0 2px 6px #0007;flex:none}
+.pass::after{content:"";position:absolute;inset:13px;border:2px solid #24400a88;border-radius:50%}
+.pass i{position:absolute;left:15px;top:15px;width:16px;height:16px;border-radius:50%;background:#f4ffdf;box-shadow:0 0 0 1px #24400a55}
+.info div:last-child{text-align:right}
+.info div:not(.pass){min-width:90px}
+#ram{grid-area:plan;position:relative;min-width:0;min-height:0}
+#plan{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:none;display:block}
+@media (orientation:landscape) and (max-height:560px){
+  #spela{grid-template:"plan topp" auto "plan info" 1fr / minmax(0,1fr) 250px;gap:14px}
+  .info{align-items:flex-start}
+  #spela h1{font-size:18px}
+}
+.kort{max-height:100%;overflow:auto}
+.val3{margin:0 0 20px;padding:0;border:0}
+.val3 legend{padding:0;margin:0 auto 8px;color:var(--mjuk);font-weight:600;font-size:15px}
+.val3 div{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kort .val3 button{margin:0;padding:0 6px;background:var(--bg);color:var(--text);font-size:15px}
+.kort .val3 button[aria-pressed=true]{background:var(--text);color:var(--bg)}
+
+/* Beröm */
+#berom,#start{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#12152bcc;z-index:20}
+.kort{background:var(--panel);border-radius:28px;padding:30px 26px;text-align:center;max-width:380px;width:100%;animation:in .3s cubic-bezier(.2,1.5,.5,1)}
+.kort .fig{font-size:68px;line-height:1.1}
+.kort h2{font-size:34px;margin:6px 0 8px;line-height:1.1}
+.kort p{margin:0 0 22px;font-size:18px;line-height:1.4;color:var(--mjuk)}
+.kort button{width:100%}
+.kort button+button{margin-top:10px;background:transparent;color:var(--mjuk)}
+@keyframes in{from{transform:scale(.7);opacity:0}}
+#konfetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}
+@media (prefers-reduced-motion:reduce){.kort{animation:none}}
+</style>
+<script src="../../uppdatera.js" data-zon="topp" defer></script>
+</head>
+<body>
+
+<main id="valj">
+  <header>
+    <a class="knapp" href="../../" aria-label="Till familjesidan">⌂</a>
+    <h1>Kullabyrinten</h1>
+    <button type="button" id="ljud"></button>
+  </header>
+  <p class="intro">Luta plattan så att kulan rullar till målflaggan. Akta hålen!</p>
+  <button class="stor" id="fortsatt" type="button"></button>
+  <div id="packar"></div>
+</main>
+
+<main id="spela" hidden>
+  <header>
+    <button type="button" id="tillbaka">‹ Banor</button>
+    <h1 id="titel"></h1>
+    <button type="button" id="paus">Paus</button>
+  </header>
+  <div class="info">
+    <div>Tid<b id="tid">0,0</b></div>
+    <div class="pass" id="pass" aria-hidden="true"><i id="bubbla"></i></div>
+    <div>Bäst<b id="bast">–</b></div>
+  </div>
+  <div id="ram"><canvas id="plan" aria-label="Spelplan"></canvas></div>
+</main>
+
+<div id="start" role="dialog" aria-modal="true" aria-labelledby="sRubrik" hidden>
+  <div class="kort">
+    <h2 id="sRubrik"></h2>
+    <p id="sText"></p>
+    <fieldset class="val3"><legend>Hur snabbt kulan rullar</legend><div id="kanslighet">
+      <button type="button" data-k="0">Lugnt</button><button type="button" data-k="1">Vanligt</button><button type="button" data-k="2">Snabbt</button>
+    </div></fieldset>
+    <button class="stor" type="button" id="kor"></button>
+    <button type="button" id="omstart">Börja om banan</button>
+    <button type="button" id="sBanor">Visa alla banor</button>
+  </div>
+</div>
+
+<div id="berom" role="dialog" aria-modal="true" aria-labelledby="bRubrik" hidden>
+  <div class="kort">
+    <div class="fig" id="bFig"></div>
+    <h2 id="bRubrik"></h2>
+    <p id="bText"></p>
+    <button class="stor" type="button" id="nasta">Nästa bana</button>
+    <button type="button" id="igen">Spela igen</button>
+    <button type="button" id="tillBanor">Visa alla banor</button>
+  </div>
+</div>
+<canvas id="konfetti" hidden></canvas>
+
+<script>
+(function(){
+  // Banor: w×h rutor, v = väggar (se F.vaggar), s = start, g = mål, k = kontrollpunkter, o = hål.
+  // Alla är provspelade av en simulerad spelare och sorterade efter svårighet.
+  const BANOR = [
+{"w":4,"h":5,"v":"10202100202002000000","s":[1,0],"g":[0,4],"k":[],"o":[]},
+{"w":4,"h":5,"v":"10000200222010200000","s":[2,0],"g":[2,4],"k":[],"o":[]},
+{"w":4,"h":5,"v":"10001300001000100000","s":[1,0],"g":[0,4],"k":[],"o":[]},
+{"w":4,"h":5,"v":"22000100123022000000","s":[0,0],"g":[3,4],"k":[],"o":[[1.5,0.31],[0.5,4.5]]},
+{"w":4,"h":5,"v":"00000230003002220000","s":[1,0],"g":[3,4],"k":[],"o":[[2.5,2.5],[0.32,4.68]]},
+{"w":4,"h":5,"v":"00102320100203200000","s":[2,0],"g":[2,4],"k":[],"o":[[3.5,0.5],[2.32,1.68]]},
+{"w":4,"h":5,"v":"12002230100012000000","s":[2,0],"g":[0,4],"k":[],"o":[[0.5,0.5],[3.69,2.5]]},
+{"w":4,"h":6,"v":"210003102100010011200000","s":[0,0],"g":[2,5],"k":[[1,2]],"o":[[0.32,2.68],[1.69,3.5]]},
+{"w":4,"h":6,"v":"020020101220021010200000","s":[0,0],"g":[2,5],"k":[[3,2]],"o":[[2.5,0.31],[0.5,2.5],[3.69,4.5]]},
+{"w":4,"h":6,"v":"000002103030030202200000","s":[0,0],"g":[1,5],"k":[[1,2]],"o":[[0.5,2.5],[2.68,2.68],[1.68,3.68]]},
+{"w":4,"h":6,"v":"120020100120222002100100","s":[2,0],"g":[1,5],"k":[[3,5]],"o":[[0.5,0.5],[0.32,5.68],[2.32,5.68]]},
+{"w":5,"h":7,"v":"02210001201223021022031200030000010","s":[0,0],"g":[3,6],"k":[[0,4]],"o":[[4.5,0.5],[0.31,1.5],[3.5,2.5],[2.5,6.31]]},
+{"w":5,"h":7,"v":"21000123000211010110001101121010000","s":[1,0],"g":[1,6],"k":[[3,2]],"o":[[0.5,0.5],[2.32,0.32],[0.5,1.5],[3.69,5.5]]},
+{"w":5,"h":7,"v":"22120003002221002302020301202000100","s":[0,0],"g":[1,6],"k":[[3,2]],"o":[[3.5,0.5],[2.68,1.68],[2.5,3.5],[2.68,6.68]]},
+{"w":5,"h":7,"v":"10100231101022003020212101222000000","s":[0,0],"g":[3,6],"k":[[3,2]],"o":[[2.69,1.5],[0.5,2.5],[4.69,3.5],[0.5,5.5]]},
+{"w":5,"h":7,"v":"21000112001210003230022222202000000","s":[3,0],"g":[4,6],"k":[[1,4]],"o":[[0.5,0.5],[0.5,1.5],[3.5,4.31],[4.68,4.68]]},
+{"w":5,"h":7,"v":"12010223000012011022201000121000000","s":[0,0],"g":[3,6],"k":[[4,2]],"o":[[1.5,0.5],[4.5,0.5],[0.32,1.68],[1.5,1.31],[2.68,1.68],[2.32,5.68]]},
+{"w":5,"h":7,"v":"22100023101002023200101000103001000","s":[0,0],"g":[4,6],"k":[[0,1],[3,2]],"o":[[1.5,0.69],[0.31,2.5],[1.32,2.32],[0.5,4.5],[4.69,5.5]]},
+{"w":5,"h":7,"v":"22100011001321000120012300022200000","s":[0,0],"g":[4,6],"k":[[3,2],[2,5]],"o":[[1.5,0.31],[2.31,1.5],[1.5,2.5],[3.5,4.5],[3.5,5.69],[4.68,5.68]]},
+{"w":5,"h":7,"v":"21000101021232002022221200322000000","s":[1,0],"g":[3,6],"k":[[3,1],[2,4]],"o":[[0.5,0.5],[2.32,0.32],[0.5,1.5],[3.32,2.68],[3.5,3.31],[3.5,5.69]]},
+{"w":5,"h":7,"v":"20020032302220022102023201003001000","s":[1,0],"g":[1,6],"k":[[4,2],[4,6]],"o":[[0.5,0.5],[3.5,0.69],[3.5,1.5],[4.31,1.5],[4.69,5.5],[2.32,6.68]]},
+{"w":6,"h":8,"v":"210300032230210010021030023200022030120120001000","s":[3,0],"g":[1,7],"k":[[5,0],[4,4]],"o":[[0.5,0.5],[4.32,0.32],[3.5,1.69],[5.31,2.5],[4.68,5.68],[1.5,6.5],[4.5,6.5],[2.68,7.68]]},
+{"w":6,"h":8,"v":"200210030020200010022310000230010022012300000010","s":[0,0],"g":[5,7],"k":[[1,3],[1,7]],"o":[[5.5,0.5],[0.32,3.32],[1.69,6.5],[4.32,6.32],[2.5,7.69],[4.68,7.68]]},
+{"w":6,"h":8,"v":"212000110302030020002200130230223020101120010000","s":[2,0],"g":[1,7],"k":[[5,2],[4,7]],"o":[[0.5,0.5],[0.5,1.5],[4.31,1.5],[1.5,4.5],[5.31,4.5],[5.69,5.5],[5.69,6.5],[2.32,7.68]]},
+{"w":6,"h":8,"v":"221020012310123022000302121220012102121120010000","s":[0,0],"g":[0,7],"k":[[4,0],[2,3]],"o":[[3.68,1.68],[4.5,1.5],[5.69,1.5],[2.5,2.5],[5.68,2.68],[1.5,3.31],[5.5,3.5],[0.69,6.5]]},
+{"w":6,"h":8,"v":"220010011110032320020000211302032230022010000000","s":[0,0],"g":[0,7],"k":[[4,2],[0,3]],"o":[[2.5,0.31],[5.5,0.5],[3.5,3.31],[4.5,3.31],[0.32,4.68],[3.5,4.5],[1.68,5.68],[5.5,5.5]]},
+{"w":6,"h":8,"v":"221200032220020202103030122300100130131100000010","s":[2,0],"g":[4,7],"k":[[4,2],[0,5]],"o":[[0.5,0.5],[3.5,0.5],[1.5,1.5],[2.32,1.68],[2.5,2.31],[3.5,2.69],[5.68,2.68],[0.69,4.5]]},
+{"w":6,"h":9,"v":"002200102122123020220210211010032010020130102020000000","s":[4,0],"g":[0,8],"k":[[3,1],[3,5]],"o":[[3.5,0.31],[2.5,2.5],[3.31,2.5],[4.68,3.32],[0.5,4.5],[4.69,4.5],[3.69,6.5],[4.5,6.5],[1.5,8.69],[2.5,8.31]]},
+{"w":6,"h":9,"v":"102220101010111110132012101320102220230210010130101000","s":[1,0],"g":[0,8],"k":[[4,4],[3,8]],"o":[[0.5,0.5],[2.69,2.5],[1.5,3.5],[2.32,3.68],[5.5,3.5],[3.5,4.5],[5.68,4.32],[0.32,7.32],[1.68,7.32],[3.68,7.32],[4.5,8.31]]},
+{"w":6,"h":9,"v":"120002221000002220121010112322102200102110211210000000","s":[5,0],"g":[5,8],"k":[[1,2],[0,7]],"o":[[0.5,0.5],[1.5,0.5],[0.32,2.32],[2.5,2.69],[0.31,3.5],[0.69,4.5],[1.5,4.5],[0.31,5.5],[2.5,7.5],[3.5,8.31],[4.5,8.69]]},
+{"w":6,"h":9,"v":"200120123220021022002210110100131120100022122210000000","s":[0,0],"g":[3,8],"k":[[5,2],[5,5]],"o":[[1.5,0.31],[2.5,0.31],[3.68,0.32],[4.5,0.5],[0.5,1.5],[4.5,2.31],[4.68,3.32],[5.5,3.5],[1.5,5.5],[4.5,6.69],[4.68,7.32]]},
+{"w":6,"h":9,"v":"222100021130011220032210100220122210101002111000010100","s":[0,0],"g":[1,8],"k":[[5,2],[3,7]],"o":[[4.5,1.5],[3.32,2.68],[5.69,3.5],[5.31,5.5],[1.31,7.5],[2.31,7.5],[2.32,8.68],[3.68,8.68]]},
+{"w":6,"h":9,"v":"102200222210001022001120123200010202112102103120100000","s":[5,0],"g":[0,8],"k":[[3,4],[5,8],[1,7]],"o":[[0.5,0.5],[5.69,1.5],[3.32,2.32],[4.5,3.5],[1.68,5.32],[1.69,6.5],[4.31,6.5],[5.5,6.5],[2.5,7.5],[4.32,7.68],[2.5,8.31]]},
+{"w":7,"h":10,"v":"2221020030302001222000003030113030232112200112210101023012321000000010","s":[1,0],"g":[3,9],"k":[[4,2],[6,5]],"o":[[0.5,0.5],[2.5,0.69],[3.68,0.32],[1.5,1.5],[3.5,2.31],[5.5,2.31],[3.5,3.5],[6.31,3.5],[2.5,4.5],[5.32,4.32],[0.5,5.5],[6.69,6.5],[5.32,8.32],[5.68,9.68]]},
+{"w":7,"h":10,"v":"2222020210230200001001023220120100012231000220220110200021211220010000","s":[0,0],"g":[6,9],"k":[[6,1],[6,6]],"o":[[1.5,0.69],[2.5,0.69],[4.5,0.31],[5.5,0.69],[6.68,0.32],[0.5,1.5],[5.32,1.32],[6.69,3.5],[1.5,5.5],[6.69,5.5],[1.5,7.5],[0.5,9.5],[2.5,9.5],[5.5,9.31]]},
+{"w":7,"h":10,"v":"2122220110220011020020300320123102010210101121010230212210212200010000","s":[0,0],"g":[6,9],"k":[[0,5],[3,5]],"o":[[1.68,0.32],[2.5,0.5],[0.5,1.5],[0.31,4.5],[1.5,4.5],[1.32,5.32],[2.5,5.31],[0.31,6.5],[2.5,6.5],[3.69,6.5],[0.32,7.68],[0.5,8.5],[4.32,8.68],[5.5,8.31]]},
+{"w":7,"h":10,"v":"2100210111200012223100102222131102010302300102300123023000121020100100","s":[0,0],"g":[1,9],"k":[[4,1],[2,5]],"o":[[6.5,0.5],[0.5,1.5],[1.69,1.5],[1.32,2.68],[3.5,2.69],[4.68,2.68],[5.69,2.5],[2.32,3.32],[3.5,3.31],[1.5,4.5],[2.31,4.5],[3.5,4.5],[5.5,5.5],[0.69,7.5]]},
+{"w":7,"h":10,"v":"2100210110312011101100301210223123020102220330202021200021201300010000","s":[0,0],"g":[2,9],"k":[[0,4],[3,6],[2,7]],"o":[[1.68,0.32],[6.5,0.5],[0.5,1.5],[4.5,1.5],[1.31,2.5],[5.5,2.5],[1.68,3.68],[1.5,4.31],[2.68,4.68],[4.5,4.5],[0.32,8.68],[1.68,8.32],[2.32,8.68],[3.5,8.31]]},
+{"w":7,"h":10,"v":"0110100031123011030101202300210123011122000112110103011012111100010000","s":[1,0],"g":[4,9],"k":[[1,5],[3,5]],"o":[[2.5,0.5],[1.68,1.68],[0.69,2.5],[1.5,2.5],[0.31,3.5],[1.68,4.32],[4.5,4.5],[0.5,5.5],[2.69,5.5],[4.5,5.31],[1.69,6.5],[2.69,6.5],[3.5,6.5],[5.31,8.5]]},
+{"w":8,"h":11,"v":"1010220012030210002021300322030010210110231232300222221010222210032001202212110000001000","s":[1,0],"g":[4,10],"k":[[5,0],[7,5],[6,10]],"o":[[0.5,0.5],[2.68,0.32],[4.5,0.69],[7.68,0.32],[7.69,1.5],[6.5,2.5],[2.5,3.5],[2.5,5.5],[7.69,6.5],[2.5,8.5],[5.68,8.32],[7.69,8.5],[4.69,9.5],[5.31,9.5],[7.69,9.5],[0.5,10.5],[5.32,10.68]]},
+{"w":8,"h":11,"v":"2102120011112110123031300002122002312222210002000312120212110020211023020222032000000000","s":[3,0],"g":[0,10],"k":[[7,3],[2,3],[1,6]],"o":[[0.5,0.5],[4.68,0.32],[5.5,0.5],[0.5,1.5],[3.5,1.5],[5.68,1.32],[4.5,2.5],[6.5,2.5],[3.5,3.69],[4.68,3.32],[5.32,3.68],[6.5,3.31],[4.32,4.68],[5.5,4.31],[0.32,5.68],[0.32,8.68],[1.68,8.32]]},
+{"w":8,"h":11,"v":"2221010002110230201003001123103011223110122003100303110210303222121222201010210000010000","s":[1,0],"g":[7,10],"k":[[2,3],[2,5],[3,8]],"o":[[0.5,0.5],[2.5,0.31],[3.69,1.5],[3.31,2.5],[5.5,2.5],[0.5,3.5],[1.31,3.5],[3.68,3.68],[1.31,4.5],[2.5,4.5],[6.5,4.5],[1.32,5.68],[1.5,6.5],[4.31,6.5],[3.32,7.32],[5.5,8.31],[7.69,9.5]]},
+{"w":8,"h":11,"v":"1001021013120222210030000330200222220300000121103102322003302222022300202120302000010000","s":[7,0],"g":[1,10],"k":[[3,3],[7,5],[3,8]],"o":[[0.5,0.5],[1.5,1.5],[5.5,1.31],[2.5,3.5],[4.5,3.69],[7.68,4.32],[0.5,6.5],[4.5,6.5],[2.5,7.5],[3.32,7.32],[4.5,7.31],[5.5,7.31],[6.5,7.31],[7.68,7.68],[1.5,8.69],[2.5,8.69],[0.32,9.68]]},
+{"w":8,"h":11,"v":"1030002010231030122311022210322010122110110223021220103002030300211030320311202001000000","s":[2,0],"g":[7,10],"k":[[5,0],[7,5],[4,8]],"o":[[0.5,0.5],[1.32,0.32],[3.32,0.32],[2.5,1.69],[3.68,1.68],[5.31,1.5],[6.5,1.5],[3.5,2.5],[5.69,2.5],[6.5,3.69],[0.5,4.5],[6.5,4.5],[7.69,4.5],[7.5,6.5],[5.68,7.68],[5.5,10.69],[6.5,10.31]]},
+{"w":8,"h":11,"v":"2102210002101210223321101020231003030230012210220202122022303020011203021230032000000000","s":[0,0],"g":[0,10],"k":[[5,0],[5,4],[4,8]],"o":[[1.68,0.32],[2.32,0.32],[3.5,0.69],[5.32,1.68],[3.5,2.5],[6.31,2.5],[0.5,3.5],[6.69,3.5],[4.32,4.32],[6.68,4.68],[4.69,5.5],[3.32,7.32],[2.5,8.5],[3.32,8.68],[5.5,9.5],[1.5,10.31],[2.5,10.31],[3.5,10.69]]},
+{"w":8,"h":11,"v":"1200300021320312122121200211121010111030311022200312210001022310112221101202311001000010","s":[7,0],"g":[1,10],"k":[[7,5],[6,10],[1,8]],"o":[[0.5,0.5],[1.5,0.5],[4.5,0.5],[2.5,1.5],[7.5,1.5],[0.5,2.5],[6.32,2.68],[7.68,2.32],[4.5,3.5],[7.31,3.5],[6.32,6.32],[1.68,7.32],[6.69,7.5],[0.69,8.5],[6.31,8.5],[0.69,9.5],[1.32,9.68],[6.31,9.5],[3.5,10.69],[4.5,10.69],[5.5,10.69]]},
+{"w":8,"h":11,"v":"1100100211111120121211002123031011003020111223101210102201032300131000200232321000000010","s":[1,0],"g":[3,10],"k":[[3,0],[3,4],[2,9]],"o":[[0.5,0.5],[2.32,0.32],[4.68,0.32],[7.5,0.5],[1.31,1.5],[2.31,1.5],[4.31,1.5],[4.69,2.5],[3.5,3.5],[0.5,4.5],[4.68,4.68],[2.69,5.5],[6.5,5.5],[2.69,6.5],[1.5,8.5],[2.31,8.5],[1.5,9.31],[0.32,10.68],[1.5,10.69],[2.5,10.69],[7.5,10.5]]},
+{"w":8,"h":11,"v":"1022012013023220223030100301011002010122302112000301222011210222122310201010210201000100","s":[6,0],"g":[6,10],"k":[[6,3],[7,5],[4,9]],"o":[[0.5,0.5],[7.68,0.32],[1.5,1.5],[7.69,1.5],[4.5,2.5],[6.68,2.32],[1.5,3.5],[5.69,3.5],[7.31,3.5],[0.5,5.5],[5.32,5.68],[6.5,5.31],[7.69,6.5],[1.5,7.5],[4.32,7.32],[5.5,7.31],[7.68,7.68],[6.5,8.31],[7.68,8.32],[6.32,9.32],[7.5,10.5]]},
+{"w":8,"h":11,"v":"1220212022221220021000301111200221231230101200202122121000232110010212301111020010000000","s":[2,0],"g":[6,10],"k":[[3,4],[0,3],[1,9]],"o":[[0.5,0.5],[1.5,0.5],[6.5,0.5],[4.68,1.32],[0.32,2.32],[1.5,2.69],[6.5,2.5],[1.5,3.5],[2.69,3.5],[3.31,3.5],[0.32,4.68],[2.32,4.68],[4.5,4.5],[7.5,4.5],[1.31,5.5],[1.69,6.5],[1.69,8.5],[1.32,10.68],[3.5,10.69],[4.5,10.69],[5.5,10.31]]},
+{"w":8,"h":11,"v":"2221020002312210101201300110102020232030020212221031210012101100223123120001222001000000","s":[6,0],"g":[4,10],"k":[[5,4],[1,5],[5,8]],"o":[[0.5,0.5],[2.5,1.5],[7.31,1.5],[6.5,2.5],[7.31,2.5],[6.5,3.69],[2.5,4.69],[3.68,4.68],[4.32,4.68],[6.5,4.5],[2.5,5.31],[3.5,5.31],[4.68,5.32],[3.5,6.5],[4.32,6.68],[5.68,6.32],[4.68,7.32],[3.69,8.5],[4.32,8.68],[7.5,8.5],[4.5,9.5]]}
+];
+  /* Fysik i rutenhetar: en ruta är 1 bred. Samma kod används när banorna provspelas automatiskt. */
+  const F = {
+    KULA:.2, VAGG:.07, HAL:.23, FALL:.17, MAL:.24, G:26, BROMS:.9, STUDS:.28, DT:1/240, MAXLUT:.35,
+    // Bygger väggsegment av banans rutor. Varje ruta har en siffra: 1 = vägg till höger, 2 = vägg nedåt, 3 = båda
+    vaggar(b){
+      const v = [[0,0,b.w,0],[0,0,0,b.h],[b.w,0,b.w,b.h],[0,b.h,b.w,b.h]];
+      const har = (x, y, m) => (+b.v[y * b.w + x]) & m;
+      for (let x = 0; x < b.w - 1; x++) for (let y = 0; y < b.h; y++) if (har(x, y, 1)){
+        const y0 = y; while (y + 1 < b.h && har(x, y + 1, 1)) y++; v.push([x + 1, y0, x + 1, y + 1]);
+      }
+      for (let y = 0; y < b.h - 1; y++) for (let x = 0; x < b.w; x++) if (har(x, y, 2)){
+        const x0 = x; while (x + 1 < b.w && har(x + 1, y, 2)) x++; v.push([x0, y + 1, x + 1, y + 1]);
+      }
+      return v;
+    },
+    // Ett tidssteg. k = kula {x,y,vx,vy}, lx/ly = lutning (sinus av vinkeln). Ger största stöten mot en vägg.
+    steg(k, lx, ly, vaggar){
+      const d = Math.exp(-F.BROMS * F.DT); let stot = 0;
+      k.vx = (k.vx + F.G * lx * F.DT) * d; k.vy = (k.vy + F.G * ly * F.DT) * d;
+      k.x += k.vx * F.DT; k.y += k.vy * F.DT;
+      const R = F.KULA + F.VAGG;
+      for (const s of vaggar){
+        const px = Math.max(s[0], Math.min(s[2], k.x)), py = Math.max(s[1], Math.min(s[3], k.y));
+        const dx = k.x - px, dy = k.y - py, q = dx * dx + dy * dy;
+        if (q >= R * R || q < 1e-12) continue;
+        const l = Math.sqrt(q), nx = dx / l, ny = dy / l, vn = k.vx * nx + k.vy * ny;
+        k.x = px + nx * R; k.y = py + ny * R;
+        if (vn < 0){ const e = vn < -.6 ? 1 + F.STUDS : 1; k.vx -= e * vn * nx; k.vy -= e * vn * ny; stot = Math.max(stot, -vn); }
+      }
+      return stot;
+    },
+    hal(k, hal){ return hal.findIndex(h => (k.x - h[0]) ** 2 + (k.y - h[1]) ** 2 < F.FALL * F.FALL); }
+  };
+
+  const FARGER = ['#ff4545','#3d7dff','#ffe13b','#1fab45','#ff9326','#55e6f7','#ff6bd6','#f6f6f6','#9b51ff'];
+  const BEROM = [['🎉','Jättebra!'],['⭐','Snyggt rullat!'],['🏆','Mästerligt!'],['🚀','Vilken fart!'],['🧭','Rätt väg hela vägen!'],
+    ['💪','Starkt kämpat!'],['🖐️','Vilken stadig hand!'],['👏','Bravo!'],['🔥','Du är grym!'],['✨','Strålande!'],['🥳','Hurra, i mål!'],['🐬','Smidigt som en delfin!']];
+  const PACKAR = [['Kom igång', 10], ['Lagom klurigt', 10], ['Håll i dig', 15], ['Mästarbanor', 15]];
+  const FART = [.6, 1, 1.45];
+  const $ = id => document.getElementById(id);
+  const plan = $('plan'), ctx = plan.getContext('2d'), ram = $('ram');
+  const sek = t => t.toFixed(1).replace('.', ',');
+
+  /* ---------- sparat läge ---------- */
+  const NYCKEL = 'kullabyrint-v1';
+  let sparat = { klara:0, tider:{}, ljud:true, fart:1 };
+  try {
+    const s = JSON.parse(localStorage.getItem(NYCKEL) || 'null');
+    if (s && typeof s === 'object') {
+      sparat.klara = Math.max(0, Math.min(BANOR.length, s.klara | 0));
+      if (s.tider && typeof s.tider === 'object') for (const i in s.tider) if (s.tider[i] > 0) sparat.tider[i] = +s.tider[i];
+      sparat.ljud = s.ljud !== false; if ([0, 1, 2].includes(s.fart)) sparat.fart = s.fart;
+    }
+  } catch(e){}
+  function spara(){ try { localStorage.setItem(NYCKEL, JSON.stringify(sparat)); } catch(e){} }
+
+  /* ---------- lutning ---------- */
+  // Tyngdkraftens riktning i plattans egna axlar. Nolläget g0 är så som man höll plattan när man tryckte på start.
+  let g = null, g0 = null, senast = 0, lyssnar = false, nekad = false;
+  function vinkel(){ const a = typeof window.orientation === 'number' ? window.orientation : (screen.orientation ? screen.orientation.angle : 0); return a * Math.PI / 180; }
+  function sensor(e){
+    if (e.beta === null || e.gamma === null || e.beta === undefined) return;
+    const b = e.beta * Math.PI / 180, c = e.gamma * Math.PI / 180;
+    const n = [Math.cos(b) * Math.sin(c), -Math.sin(b), -Math.cos(b) * Math.cos(c)];
+    g = g && performance.now() - senast < 300 ? g.map((v, i) => v + (n[i] - v) * .45) : n;   // lätt utjämning mot darr
+    senast = performance.now();
+  }
+  function harSensor(){ return g && performance.now() - senast < 1000; }
+  function nollstall(){ g0 = harSensor() ? g.slice() : null; }
+  function lutningSensor(){
+    if (!harSensor()) return null;
+    if (!g0) g0 = g.slice();
+    // Vrid så att nolläget pekar rakt ner, och läs av vad som är kvar i planet
+    const l = Math.hypot(...g0) || 1, a = g0.map(v => v / l);
+    const vx = -a[1], vy = a[0], q = 1 / Math.max(.05, 1 - a[2]);      // v = a × (0,0,-1), vz = 0
+    const cx = vy * g[2], cy = -vx * g[2], cz = vx * g[1] - vy * g[0];  // v × g
+    const x = g[0] + cx + q * (vy * cz), y = g[1] + cy + q * (-vx * cz);
+    const w = vinkel(), sx = x * Math.cos(w) - y * Math.sin(w), upp = x * Math.sin(w) + y * Math.cos(w);
+    return [sx, -upp];
+  }
+  // Måste anropas direkt i ett knapptryck, annars visar iOS ingen fråga
+  function begarSensor(){
+    const D = window.DeviceOrientationEvent; if (!D) return Promise.resolve();
+    const pa = () => { nekad = false; if (!lyssnar){ lyssnar = true; window.addEventListener('deviceorientation', sensor); } };
+    if (typeof D.requestPermission !== 'function'){ pa(); return Promise.resolve(); }
+    return D.requestPermission().then(s => { if (s === 'granted') pa(); else nekad = true; }).catch(() => { nekad = true; });
+  }
+  let las = null;
+  function hallVaken(){ if (navigator.wakeLock && !las) navigator.wakeLock.request('screen').then(l => { las = l; l.addEventListener('release', () => { las = null; }); }).catch(() => {}); }
+  function slappVaken(){ if (las) las.release().catch(() => {}); }
+
+  // Reserv: piltangenter, eller dra med fingret som en styrspak
+  const ned = {}; let spak = null, tl = [0, 0];
+  const TANG = { ArrowLeft:'v', ArrowRight:'h', ArrowUp:'u', ArrowDown:'n', a:'v', d:'h', w:'u', s:'n' };
+  addEventListener('keydown', e => {
+    if (lage === 'spel' && TANG[e.key]){ ned[TANG[e.key]] = 1; e.preventDefault(); }
+    if (lage === 'spel' && (e.key === 'p' || e.key === 'Escape')) pausa();
+  });
+  addEventListener('keyup', e => { if (TANG[e.key]) ned[TANG[e.key]] = 0; });
+  plan.addEventListener('pointerdown', e => { if (lage === 'spel' && !harSensor()){ spak = { id:e.pointerId, x:e.clientX, y:e.clientY, dx:0, dy:0 }; try { plan.setPointerCapture(e.pointerId); } catch(err){} } });
+  plan.addEventListener('pointermove', e => { if (spak && e.pointerId === spak.id){ spak.dx = e.clientX - spak.x; spak.dy = e.clientY - spak.y; } });
+  const slappSpak = e => { if (spak && e.pointerId === spak.id) spak = null; };
+  plan.addEventListener('pointerup', slappSpak); plan.addEventListener('pointercancel', slappSpak);
+  plan.addEventListener('touchstart', e => { e.stopPropagation(); e.preventDefault(); }, { passive:false });
+  plan.addEventListener('contextmenu', e => e.preventDefault());
+
+  function lutning(dt){
+    const s = lutningSensor(); let m, tangent = (ned.h || 0) - (ned.v || 0) || (ned.n || 0) - (ned.u || 0);
+    if (tangent) m = [((ned.h || 0) - (ned.v || 0)) * .17, ((ned.n || 0) - (ned.u || 0)) * .17];
+    else if (s) m = s;
+    else if (spak){ const l = Math.hypot(spak.dx, spak.dy), f = l ? Math.min(1, l / 70) * .22 / l : 0; m = [spak.dx * f, spak.dy * f]; }
+    else m = [0, 0];
+    if (s && !tangent) tl = m; else { const f = 1 - Math.exp(-dt * 12); tl = [tl[0] + (m[0] - tl[0]) * f, tl[1] + (m[1] - tl[1]) * f]; }
+    const l = Math.hypot(tl[0], tl[1]);
+    if (l < .008) return [0, 0];
+    const k = Math.min(l, F.MAXLUT) / l; return [tl[0] * k, tl[1] * k];
+  }
+
+  /* ---------- ljud ---------- */
+  let ac = null, rull = null, rullF = null;
+  function ljudPa(){
+    if (!sparat.ljud) return;
+    try {
+      if (!ac){
+        ac = new (window.AudioContext || window.webkitAudioContext)();
+        const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); let l = 0;
+        for (let i = 0; i < d.length; i++){ l = l * .96 + (Math.random() * 2 - 1) * .04; d[i] = l * 6; }
+        const n = ac.createBufferSource(); n.buffer = b; n.loop = true;
+        rullF = ac.createBiquadFilter(); rullF.type = 'bandpass'; rullF.frequency.value = 300; rullF.Q.value = .7;
+        rull = ac.createGain(); rull.gain.value = 0; n.connect(rullF).connect(rull).connect(ac.destination); n.start();
+      }
+      if (ac.state !== 'running') ac.resume();
+    } catch(e){ ac = null; }
+  }
+  function ton(f0, f1, tid, vol, typ, nar){
+    if (!ac || !sparat.ljud) return;
+    const t = ac.currentTime + (nar || 0), o = ac.createOscillator(), v = ac.createGain(); o.type = typ || 'sine';
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + tid);
+    v.gain.setValueAtTime(vol, t); v.gain.exponentialRampToValueAtTime(.0001, t + tid);
+    o.connect(v).connect(ac.destination); o.start(t); o.stop(t + tid + .02);
+  }
+  function rullLjud(v){ if (rull && ac){ rull.gain.setTargetAtTime(sparat.ljud ? Math.min(.35, v * .05) : 0, ac.currentTime, .05); rullF.frequency.setTargetAtTime(180 + v * 90, ac.currentTime, .05); } }
+  function ljudKnapp(){ $('ljud').textContent = sparat.ljud ? '🔊' : '🔇'; $('ljud').setAttribute('aria-label', sparat.ljud ? 'Stäng av ljudet' : 'Slå på ljudet'); }
+  $('ljud').addEventListener('click', () => { sparat.ljud = !sparat.ljud; spara(); ljudKnapp(); rullLjud(0); });
+
+  /* ---------- banväljaren ---------- */
+  const LAS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  function visaBanor(){
+    lage = 'meny'; bana = -1; rullLjud(0); slappVaken(); stoppaKonfetti();
+    ['spela', 'berom', 'start'].forEach(i => $(i).hidden = true); $('valj').hidden = false;
+    const nu = sparat.klara, allt = nu >= BANOR.length;
+    $('fortsatt').textContent = allt ? 'Alla banor klara! Spela från början' : (nu ? 'Fortsätt med bana ' + (nu + 1) : 'Börja spela');
+    const ut = $('packar'); ut.textContent = ''; let i = 0;
+    PACKAR.forEach(([namn, antal]) => {
+      const p = document.createElement('section'); p.className = 'pack';
+      const h = document.createElement('h2'); h.textContent = namn;
+      const a = document.createElement('span'); a.textContent = Math.max(0, Math.min(antal, nu - i)) + ' av ' + antal; h.appendChild(a);
+      const r = document.createElement('div'); r.className = 'banor';
+      for (const slut = i + antal; i < slut; i++){
+        const n = i, b = document.createElement('button'); b.type = 'button';
+        if (n > nu){ b.className = 'last'; b.disabled = true; b.innerHTML = LAS; b.setAttribute('aria-label', 'Bana ' + (n + 1) + ', låst'); }
+        else {
+          b.className = n < nu ? 'klar' : 'nu'; b.textContent = n + 1;
+          b.setAttribute('aria-label', 'Bana ' + (n + 1) + (n < nu ? ', klar' : ''));
+          b.addEventListener('click', () => oppna(n));
+        }
+        r.appendChild(b);
+      }
+      p.append(h, r); ut.appendChild(p);
+    });
+    const mal = ut.querySelector('.nu');
+    if (mal && nu > 14) mal.scrollIntoView({ block:'center' }); else window.scrollTo(0, 0);
+  }
+
+  /* ---------- spelet ---------- */
+  let lage = 'meny', bana = -1, B = null, vaggar = [], kula = null, tid = 0, fall = 0, tagna = [], punkt = [0, 0], ramla = null, rest = 0, vila = 0;
+  function oppna(i){
+    if (i > sparat.klara || i >= BANOR.length) return;
+    bana = i; B = BANOR[i]; vaggar = F.vaggar(B); nollaBana();
+    $('valj').hidden = true; $('berom').hidden = true; $('spela').hidden = false; stoppaKonfetti(); window.scrollTo(0, 0);
+    $('titel').textContent = 'Bana ' + (i + 1);
+    $('bast').textContent = sparat.tider[i] ? sek(sparat.tider[i]) : '–';
+    storlek(); kort('Bana ' + (i + 1), 'Håll plattan så som du vill spela och tryck på Starta. Det läget räknas som plant.', 'Starta', false);
+  }
+  function nollaBana(){
+    punkt = [B.s[0] + .5, B.s[1] + .5]; kula = { x:punkt[0], y:punkt[1], vx:0, vy:0 };
+    tid = 0; fall = 0; tagna = []; ramla = null; rest = 0; vila = .3; tl = [0, 0]; $('tid').textContent = sek(0);
+  }
+  function kort(rubrik, text, knapp, om){
+    lage = 'paus'; rullLjud(0); spak = null; for (const k in ned) ned[k] = 0;
+    $('sRubrik').textContent = rubrik; $('sText').textContent = text; $('kor').textContent = knapp; $('omstart').hidden = !om;
+    $('start').hidden = false; $('kor').focus({ preventScroll:true });
+  }
+  function pausa(text){ if (lage === 'spel') kort('Paus', text || 'När du fortsätter räknas läget du håller plattan i som plant.', 'Fortsätt', true); }
+  let forsokt = false, vantar = false;
+  function kor(){
+    if (vantar || lage !== 'paus') return;
+    ljudPa(); hallVaken(); vantar = true;
+    const fanns = lyssnar;
+    (lyssnar ? Promise.resolve() : begarSensor()).then(() => new Promise(r => setTimeout(r, fanns ? 0 : 350))).then(() => {
+      vantar = false; if (bana < 0 || $('start').hidden) return;
+      const pekskarm = matchMedia('(pointer:coarse)').matches;
+      if (!harSensor() && !forsokt){
+        forsokt = true;
+        if (nekad) return kort('Ingen lutning', 'Rörelsesensorn är inte tillåten. Stäng sidan eller appen helt, öppna igen och välj Tillåt. Du kan också spela genom att dra med fingret på planen.', 'Spela med fingret', false);
+        if (pekskarm) return kort('Ingen lutning', 'Plattan skickar ingen lutning. Dra med fingret på planen för att luta den i stället.', 'Spela med fingret', false);
+        return kort('Styr med tangenter', 'Den här datorn har ingen lutningssensor. Styr med piltangenterna, eller dra på planen med musen.', 'Starta', false);
+      }
+      $('start').hidden = true; nollstall(); lage = 'spel'; vila = Math.max(vila, .3);
+    });
+  }
+  $('kor').addEventListener('click', kor);
+  $('paus').addEventListener('click', () => pausa());
+  $('omstart').addEventListener('click', () => { nollaBana(); kor(); });
+  ['tillbaka', 'tillBanor', 'sBanor'].forEach(i => $(i).addEventListener('click', visaBanor));
+  $('fortsatt').addEventListener('click', () => oppna(sparat.klara >= BANOR.length ? 0 : sparat.klara));
+  $('nasta').addEventListener('click', () => oppna(bana + 1));
+  $('igen').addEventListener('click', () => oppna(bana));
+  function fartKnappar(){ document.querySelectorAll('#kanslighet button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === sparat.fart)); }
+  $('kanslighet').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ sparat.fart = +b.dataset.k; spara(); fartKnappar(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pausa(); });
+  addEventListener('orientationchange', () => pausa('Skärmen vreds. Slå gärna på rotationslåset, så slipper du det. Håll plattan som du vill spela och tryck på Fortsätt.'));
+
+  let forra = -1;
+  function klarat(){
+    lage = 'klar'; rullLjud(0); slappVaken(); [523, 659, 784, 1047].forEach((f, i) => ton(f, f, .35, .16, 'triangle', i * .11));
+    const i = bana, ny = i === sparat.klara, gammal = sparat.tider[i], t = Math.round(tid * 10) / 10, rekord = !gammal || t < gammal, sista = i === BANOR.length - 1;
+    if (ny) sparat.klara = i + 1;
+    if (rekord) sparat.tider[i] = Math.max(.1, t);
+    spara(); $('bast').textContent = sek(sparat.tider[i]);
+    let b; do { b = Math.floor(Math.random() * BEROM.length); } while (b === forra); forra = b;
+    let [fig, rubrik] = BEROM[b], text = 'Tid: ' + sek(t) + ' sekunder' + (gammal && rekord ? ', nytt rekord!' : '.');
+    text += fall ? ' Kulan föll ' + (fall === 1 ? 'en gång.' : fall + ' gånger.') : ' Och utan att falla en enda gång!';
+    let n = 0; const slutar = PACKAR.findIndex(p => (n += p[1]) === i + 1);
+    if (ny && !sista) text += slutar >= 0 ? ' Nu väntar ' + PACKAR[slutar + 1][0] + '!' : ' Bana ' + (i + 2) + ' är upplåst!';
+    if (ny && slutar >= 0 && !sista){ fig = '🏅'; rubrik = PACKAR[slutar][0] + ' är avklarat!'; }
+    if (sista){ fig = '👑'; rubrik = 'Du är labyrintmästare!'; }
+    $('bFig').textContent = fig; $('bRubrik').textContent = rubrik; $('bText').textContent = text; $('nasta').hidden = sista;
+    konfetti();
+    setTimeout(() => { if (lage === 'klar' && bana === i){ $('berom').hidden = false; (sista ? $('tillBanor') : $('nasta')).focus({ preventScroll:true }); } }, 700);
+  }
+
+  const kf = $('konfetti'); let kfId = 0;
+  function stoppaKonfetti(){ cancelAnimationFrame(kfId); kf.hidden = true; }
+  function konfetti(){
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    stoppaKonfetti(); kf.hidden = false;
+    const W = kf.width = innerWidth, H = kf.height = innerHeight, k = kf.getContext('2d');
+    const bitar = Array.from({ length:130 }, (_, i) => ({ x:W * Math.random(), y:-20 - Math.random() * H * .5, vx:(Math.random() - .5) * 90,
+      vy:190 + Math.random() * 230, r:Math.random() * 6, vr:(Math.random() - .5) * 9, s:7 + Math.random() * 8, f:FARGER[i % 9] }));
+    let t0 = performance.now(), start = t0;
+    (function steg(t){
+      const dt = Math.max(0, Math.min(.05, (t - t0) / 1000)); t0 = t; k.clearRect(0, 0, W, H);
+      bitar.forEach(b => { b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.vr * dt;
+        k.save(); k.translate(b.x, b.y); k.rotate(b.r); k.scale(1, Math.cos(b.r * 2)); k.fillStyle = b.f; k.fillRect(-b.s / 2, -b.s / 3, b.s, b.s * .66); k.restore(); });
+      if (t - start < 5000) kfId = requestAnimationFrame(steg); else kf.hidden = true;
+    })(t0);
+  }
+
+  function uppdatera(dt){
+    const l = lutning(dt), bx = l[0] / F.MAXLUT * 15, by = l[1] / F.MAXLUT * 15;
+    $('bubbla').style.transform = 'translate(' + -bx + 'px,' + -by + 'px)';   // bubblan går uppåt, som i ett vattenpass
+    if (ramla){
+      ramla.t += dt; rullLjud(0);
+      if (ramla.t > .75){ ramla = null; kula = { x:punkt[0], y:punkt[1], vx:0, vy:0 }; vila = .5; }
+      tid += dt; $('tid').textContent = sek(tid); return;
+    }
+    if (vila > 0){ vila -= dt; return; }
+    const f = FART[sparat.fart], lx = (vand ? l[1] : l[0]) * f, ly = (vand ? l[0] : l[1]) * f;
+    rest = Math.min(rest + dt, .1); let stot = 0;
+    while (rest >= F.DT){
+      rest -= F.DT; tid += F.DT; stot = Math.max(stot, F.steg(kula, lx, ly, vaggar));
+      const h = F.hal(kula, B.o);
+      if (h >= 0){ ramla = { t:0, x:kula.x, y:kula.y, h:B.o[h] }; fall++; ton(420, 70, .45, .25); break; }
+      if (Math.hypot(B.g[0] + .5 - kula.x, B.g[1] + .5 - kula.y) < F.MAL){ $('tid').textContent = sek(tid); return klarat(); }
+      B.k.forEach((c, i) => {
+        if (!tagna.includes(i) && Math.hypot(c[0] + .5 - kula.x, c[1] + .5 - kula.y) < .42){ tagna.push(i); punkt = [c[0] + .5, c[1] + .5]; ton(700, 700, .12, .12, 'triangle'); ton(1050, 1050, .2, .12, 'triangle', .1); }
+      });
+    }
+    if (stot > 1) ton(190 + Math.random() * 40, 90, .07, Math.min(.3, stot * .05), 'triangle');
+    rullLjud(Math.hypot(kula.vx, kula.vy));
+    $('tid').textContent = sek(tid);
+  }
+
+  /* ---------- ritning ---------- */
+  // Banorna är höga. När ytan är bred speglas de i diagonalen (x och y byter plats), fysiken är densamma.
+  let vand = false, S = 40, kant = 14, bak = null, dpr = 1;
+  const P = (x, y) => vand ? [kant + y * S, kant + x * S] : [kant + x * S, kant + y * S];
+  function storlek(){
+    if (bana < 0) return;
+    const w = ram.clientWidth, h = ram.clientHeight; if (!w || !h) return;
+    kant = Math.max(9, Math.min(22, Math.min(w, h) * .03));
+    const a = Math.min((w - 2 * kant) / B.w, (h - 2 * kant) / B.h), b = Math.min((w - 2 * kant) / B.h, (h - 2 * kant) / B.w);
+    vand = b > a; S = Math.max(16, Math.min(130, Math.max(a, b)));
+    const W = Math.floor((vand ? B.h : B.w) * S + 2 * kant), H = Math.floor((vand ? B.w : B.h) * S + 2 * kant);
+    dpr = Math.min(3, window.devicePixelRatio || 1);
+    plan.width = W * dpr; plan.height = H * dpr; plan.style.width = W + 'px'; plan.style.height = H + 'px';
+    bakgrund(W, H); rita();
+  }
+  function tra(c, x, y, w, h, f1, f2, fibrer){
+    const gr = c.createLinearGradient(x, y, x + w, y + h); gr.addColorStop(0, f1); gr.addColorStop(1, f2);
+    c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.fillStyle = gr; c.fillRect(x, y, w, h);
+    let r = 7; const sl = () => (r = r * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < fibrer; i++){
+      const yy = y + sl() * h, a = 2 + sl() * 7, l = .002 + sl() * .006, f = sl() * 9;
+      c.strokeStyle = sl() < .6 ? 'rgba(80,38,10,' + (.04 + sl() * .1) + ')' : 'rgba(255,225,170,' + (.03 + sl() * .08) + ')'; c.lineWidth = .6 + sl() * 1.8;
+      c.beginPath(); for (let xx = x; xx <= x + w + 12; xx += 12){ const v = yy + Math.sin(xx * l + f) * a; xx === x ? c.moveTo(xx, v) : c.lineTo(xx, v); } c.stroke();
+    }
+    c.restore();
+  }
+  function bakgrund(W, H){
+    bak = document.createElement('canvas'); bak.width = plan.width; bak.height = plan.height;
+    const c = bak.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.beginPath(); c.roundRect ? c.roundRect(0, 0, W, H, kant) : c.rect(0, 0, W, H); c.clip();
+    tra(c, 0, 0, W, H, '#7a3f1c', '#5a2b10', 60);
+    tra(c, kant, kant, W - 2 * kant, H - 2 * kant, '#e6b97c', '#d09a58', Math.round(H / 5));
+    // start och mål
+    let [x, y] = P(B.s[0] + .5, B.s[1] + .5);
+    c.strokeStyle = '#6b3514aa'; c.lineWidth = S * .05; c.setLineDash([S * .1, S * .08]); c.beginPath(); c.arc(x, y, S * .3, 0, 7); c.stroke(); c.setLineDash([]);
+    [x, y] = P(B.g[0] + .5, B.g[1] + .5);
+    c.fillStyle = '#2fa84f'; c.beginPath(); c.arc(x, y, S * .34, 0, 7); c.fill();
+    c.strokeStyle = '#fff'; c.lineWidth = S * .045; c.beginPath(); c.arc(x, y, S * .26, 0, 7); c.stroke();
+    c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineWidth = S * .05; c.beginPath(); c.moveTo(x - S * .08, y + S * .15); c.lineTo(x - S * .08, y - S * .17); c.stroke();
+    c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x - S * .08, y - S * .18); c.lineTo(x + S * .16, y - S * .08); c.lineTo(x - S * .08, y + S * .02); c.fill();
+    // hål
+    B.o.forEach(h => {
+      const [hx, hy] = P(h[0], h[1]), r = F.HAL * S;
+      c.fillStyle = '#8a5526'; c.beginPath(); c.arc(hx, hy, r * 1.06, 0, 7); c.fill();
+      const gr = c.createRadialGradient(hx + r * .25, hy + r * .35, r * .1, hx, hy, r); gr.addColorStop(0, '#2b1709'); gr.addColorStop(1, '#0a0502');
+      c.fillStyle = gr; c.beginPath(); c.arc(hx, hy, r, 0, 7); c.fill();
+      c.strokeStyle = '#ffe2b088'; c.lineWidth = Math.max(1, S * .025); c.beginPath(); c.arc(hx, hy, r * 1.02, .3, 2.3); c.stroke();
+    });
+    // väggar: skugga, sida, ovansida
+    const drag = (f, b, dx, dy) => { c.strokeStyle = f; c.lineWidth = b; c.lineCap = 'round'; c.beginPath(); vaggar.slice(4).forEach(v => { const [a1, a2] = P(v[0], v[1]), [b1, b2] = P(v[2], v[3]); c.moveTo(a1 + dx, a2 + dy); c.lineTo(b1 + dx, b2 + dy); }); c.stroke(); };
+    const t = F.VAGG * 2 * S;
+    c.save(); c.beginPath(); c.rect(kant, kant, W - 2 * kant, H - 2 * kant); c.clip();
+    drag('rgba(60,25,5,.28)', t, S * .07, S * .1); drag('#6a3414', t, 0, S * .02); drag('#a35d2c', t * .72, -S * .008, -S * .012); drag('#c98a52', t * .2, -S * .02, -S * .03);
+    c.restore();
+    c.strokeStyle = 'rgba(40,15,0,.55)'; c.lineWidth = F.VAGG * S * 2; c.strokeRect(kant, kant, W - 2 * kant, H - 2 * kant);
+    c.strokeStyle = 'rgba(255,215,160,.25)'; c.lineWidth = 1.5; c.strokeRect(kant * .35, kant * .35, W - kant * .7, H - kant * .7);
+  }
+  function rita(){
+    if (bana < 0 || !bak) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, plan.width, plan.height); ctx.drawImage(bak, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    B.k.forEach((k, i) => {
+      const [x, y] = P(k[0] + .5, k[1] + .5), ja = tagna.includes(i);
+      ctx.fillStyle = ja ? '#3d7dff' : '#3d7dff40'; ctx.strokeStyle = '#2458c9'; ctx.lineWidth = S * .05; ctx.beginPath(); ctx.arc(x, y, S * .24, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = ja ? '#fff' : '#2458c9'; ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = S * .06; ctx.beginPath(); ctx.moveTo(x - S * .1, y); ctx.lineTo(x - S * .02, y + S * .08); ctx.lineTo(x + S * .11, y - S * .07); ctx.stroke();
+    });
+    let bx = kula.x, by = kula.y, r = F.KULA, a = 1;
+    if (ramla){ const f = Math.min(1, ramla.t / .35); bx = ramla.x + (ramla.h[0] - ramla.x) * f; by = ramla.y + (ramla.h[1] - ramla.y) * f; r *= 1 - .55 * f; a = Math.max(0, 1 - Math.max(0, ramla.t - .2) * 5); }
+    const [x, y] = P(bx, by); r *= S; ctx.globalAlpha = a;
+    if (!ramla){ ctx.fillStyle = 'rgba(50,20,0,.35)'; ctx.beginPath(); ctx.ellipse(x + r * .28, y + r * .38, r, r * .95, 0, 0, 7); ctx.fill(); }
+    const gr = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .08, x, y, r);
+    gr.addColorStop(0, '#fff'); gr.addColorStop(.25, '#dfe6ee'); gr.addColorStop(.7, '#8793a3'); gr.addColorStop(1, '#3d4653');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    if (spak){
+      const l = Math.hypot(spak.dx, spak.dy) || 1, m = Math.min(l, 70) / l, q = plan.getBoundingClientRect(), sx = spak.x - q.left, sy = spak.y - q.top;
+      ctx.fillStyle = 'rgba(27,31,59,.25)'; ctx.beginPath(); ctx.arc(sx, sy, 70, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(sx + spak.dx * m, sy + spak.dy * m, 24, 0, 7); ctx.fill();
+    }
+  }
+  let t0 = 0;
+  function slinga(t){ const dt = Math.max(0, Math.min(.1, (t - t0) / 1000)); t0 = t; if (lage === 'spel'){ uppdatera(dt); if (bana >= 0) rita(); } requestAnimationFrame(slinga); }
+  if (window.ResizeObserver) new ResizeObserver(storlek).observe(ram);
+  addEventListener('resize', storlek);
+
+  ljudKnapp(); fartKnappar(); visaBanor(); requestAnimationFrame(slinga);
+})();
+</script>
+</body>
+</html>

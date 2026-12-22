@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Matteresan">
+<meta name="theme-color" content="#E9F1EE">
+<link rel="icon" href="../../ikon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Matteresan</title>
+<style>
+/* En linjekarta: varje område är en linje, varje färdighet en station. */
+:root{color-scheme:light;--bg:#E9F1EE;--ink:#16302F;--soft:#55706D;--card:#fff;--rule:#C9DAD5;
+--tal:#00796B;--pm:#C8401F;--gd:#5B45B0;--ok:#1B7F4B;--okbg:#DDF3E5;--warn:#7A4B00;--warnbg:#FFEFC7;--gold:#F0B429;
+--f:ui-rounded,"SF Pro Rounded","Nunito","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 18px/1.45 var(--f);touch-action:manipulation}
+#app{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px 40px;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,8vw,3rem);font-weight:800;line-height:1.1}h2{font-size:1.5rem;font-weight:800;line-height:1.2}h3{font-size:1.15rem;font-weight:800}
+button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.soft{color:var(--soft)}.sm{font-size:.9rem}.mid{text-align:center}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sp{justify-content:space-between}.col{display:flex;flex-direction:column;gap:12px}
+.card{background:var(--card);border-radius:20px;padding:18px}
+.btn{min-height:52px;padding:10px 20px;border-radius:26px;background:var(--card);border:2px solid var(--ink);font-weight:700}
+.btn.p{background:var(--c,var(--ink));border-color:var(--c,var(--ink));color:#fff}.btn.s{min-height:44px;padding:6px 16px;font-size:.95rem}
+.btn:active,.key:active,.opt:active{transform:scale(.97)}.btn[disabled]{opacity:.45}
+.wide{width:100%}.big{font-size:1.25rem;min-height:62px;border-radius:31px}
+.lnk{text-decoration:underline;color:var(--soft);min-height:44px;padding:8px}
+.home{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--card);color:var(--ink);text-decoration:none;font-size:1.3rem}
+.av{width:52px;height:52px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:1.8rem;flex:none}
+.avs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.avs button{height:64px;border-radius:16px;background:var(--bg);font-size:2rem;border:3px solid transparent}.avs [aria-pressed=true]{border-color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{min-width:48px;min-height:48px;padding:0 12px;border-radius:14px;background:var(--bg);font-weight:700;border:3px solid transparent}.seg [aria-pressed=true]{border-color:var(--ink)}
+.inp{width:100%;min-height:52px;border:2px solid var(--ink);border-radius:14px;padding:8px 14px;background:#fff}
+textarea.inp{min-height:96px;font-size:16px;word-break:break-all}
+.pl{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--card);border-radius:20px;padding:14px 18px;font-weight:800;font-size:1.25rem}.pl .av{background:var(--bg)}
+/* Linje */
+.line{background:var(--card);border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.track{display:flex;align-items:center;overflow-x:auto;padding:12px 6px;scrollbar-width:none}.track::-webkit-scrollbar{display:none}
+.st{flex:none;width:26px;height:26px;border-radius:50%;border:5px solid var(--c);background:#fff;position:relative}
+.st+.st{margin-left:22px}.st+.st:before{content:"";position:absolute;right:21px;top:4px;width:22px;height:8px;background:var(--c)}
+.st.done{background:var(--c)}.st.gold{background:var(--gold)}.st.now{width:44px;height:44px;border-width:6px;display:grid;place-items:center;font-size:1.25rem}.st.now:before{top:12px!important;right:38px!important}.st.late{border-color:var(--rule)}.st.late:before{background:var(--rule)!important}
+.st.now+.st:before{width:22px}
+/* Uppgift */
+.prog{flex:1;display:flex;gap:4px}.prog i{flex:1;height:10px;border-radius:5px;background:var(--rule)}.prog i.y{background:var(--ok)}.prog i.n{background:var(--gold)}.prog i.t{background:var(--soft)}
+.task{min-height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+.pr{font-size:1.3rem;font-weight:700;text-wrap:balance;max-width:30ch}
+.ex{font-size:clamp(1.9rem,8.5vw,3.4rem);font-weight:800;line-height:1.25;font-variant-numeric:tabular-nums}
+.box{display:inline-block;min-width:1.7em;padding:0 .25em;border:3px solid var(--ink);border-radius:14px;background:var(--bg);text-align:center;min-height:1.25em;vertical-align:middle}
+.box.y{background:var(--okbg);border-color:var(--ok);color:var(--ok)}.box.sym{min-width:1.3em}
+.vis{max-width:100%;height:auto}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:420px;width:100%;margin:0 auto}
+.key{height:60px;border-radius:16px;background:var(--card);font-weight:800;font-size:1.6rem}.key.go{background:var(--c);color:#fff;font-size:1.15rem;grid-column:span 3}.key.u{background:#D5E4DF;font-size:1.15rem}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}.opt{min-height:72px;border-radius:18px;background:var(--card);font-weight:800;font-size:1.6rem}
+.fb{border-radius:18px;padding:14px 18px;font-weight:700}.fb.y{background:var(--okbg);color:#0F5A33;text-align:center;font-size:1.3rem}.fb.n{background:var(--warnbg);color:#4A2E00}
+.res{text-align:center;align-items:center;padding:30px 18px}.stamp{width:128px;height:128px;border-radius:50%;border:12px solid var(--c);background:#fff;display:grid;place-items:center;font-size:3.6rem}.stamp.gold{background:var(--gold)}
+@media (prefers-reduced-motion:no-preference){.stamp{animation:in .45s cubic-bezier(.3,1.5,.5,1)}@keyframes in{from{transform:scale(.4);opacity:0}}}
+/* Vuxen */
+.lad{display:grid;grid-template-columns:repeat(14,1fr);gap:2px;margin-top:4px}.lad i{height:16px;background:var(--bg)}.lad i:nth-child(odd){margin-left:2px}.lad i.on{background:var(--c)}.lad i.cur{background:var(--c);outline:3px solid var(--ink);outline-offset:-1px}
+.ladt{display:grid;grid-template-columns:repeat(7,1fr);font-size:.85rem;color:var(--soft);text-align:center}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.nums b{display:block;font-size:1.6rem;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;border-radius:10px;padding:2px 10px;font-size:.85rem;font-weight:700;background:var(--okbg);color:#0F5A33}.tag.w{background:var(--warnbg);color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nums}td,th{text-align:left;padding:8px 6px 8px 0;border-top:1px solid var(--rule);vertical-align:top}th{border:0;color:var(--soft)}td:last-child,th:last-child{text-align:right;padding-right:0}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}summary:after{content:"+";margin-left:auto;font-size:1.4rem}details[open]>summary:after{content:"–"}
+.dys{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;text-align:center;font-size:.85rem}.dys i{display:block;background:var(--soft);border-radius:5px 5px 0 0;min-height:2px}
+@media (min-width:700px) and (orientation:landscape){.play{max-width:none}.play .two{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:start}}
+.two{display:flex;flex-direction:column;gap:14px}
+</style>
+<script src="../../uppdatera.js" data-zon="topp" defer></script>
+</head>
+<body>
+<main id="app"></main>
+<script src="motor.js?v=1"></script>
+<script>
+'use strict';
+const M=Motor,KEY='matteresan.v1',AV=['🦊','🐻','🐸','🦉','🐙','🦄','🐧','🐝','🐯','🐢','🦖','🐬'];
+const COL={tal:'var(--tal)',pm:'var(--pm)',gd:'var(--gd)'};
+let db={v:1,pl:{},seen:{},pin:'',reset:0,snd:true},stOK=true;
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.pl)db=Object.assign(db,d);}catch(e){stOK=false;}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));stOK=true;}catch(e){stOK=false;}};
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{});}catch(e){}
+const $=id=>document.getElementById(id),app=$('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const S={v:'start',me:null,a:null,x:null,t:null,inp:'',fb:null,out:null,av:AV[0],gr:null,adult:false,pin:'',msg:'',code:'',who:null,del:0,shared:false,t0:0,busy:0};
+const P=()=>db.pl[S.me],now=()=>Date.now();
+
+/* Ljud */
+let ac;function tone(f){if(!db.snd)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();f.forEach((h,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type='triangle';o.frequency.value=h;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.16,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22);});}catch(e){}}
+function say(t){if(!db.snd||!('speechSynthesis'in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='sv-SE';u.rate=.92;const v=speechSynthesis.getVoices().find(v=>/^sv/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u);}catch(e){}}
+const hush=()=>{try{speechSynthesis.cancel();}catch(e){}};
+
+/* Kod: komprimerad kopia av ett barns framsteg */
+const b64=u=>{let s='';u.forEach(c=>s+=String.fromCharCode(c));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+const un64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const pipe=async(u,T)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(T)).arrayBuffer());
+async function pack(p){const u=new TextEncoder().encode(JSON.stringify(p));try{return'MRz'+b64(await pipe(u,new CompressionStream('deflate-raw')));}catch(e){return'MRj'+b64(u);}}
+async function unpack(s){s=s.trim();const i=s.indexOf('#r=');if(i>=0)s=s.slice(i+3);s=s.replace(/\s+/g,'');if(!/^MR[zj]/.test(s))throw 0;let u=un64(s.slice(3));if(s[2]==='z')u=await pipe(u,new DecompressionStream('deflate-raw'));const p=JSON.parse(new TextDecoder().decode(u));if(!M.valid(p))throw 0;return p;}
+
+/* Bilder */
+function vis(v,c){if(!v)return'';const E=(w,h,b)=>`<svg class="vis" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${b}</svg>`,dot=(x,y,f,s)=>`<circle cx="${x}" cy="${y}" r="13" fill="${f}" stroke="${s||f}" stroke-width="3"/>`,I='#16302F';let b='';
+ if(v.t==='dots'||v.t==='pairs'){const pr=v.t==='pairs',per=pr?Math.ceil(v.n/2):5;for(let i=0;i<v.n;i++){const x=pr?20+(i>>1)*34:20+(i%5)*36,y=pr?20+(i%2)*36:20+Math.floor(i/5)*36,off=v.x&&i>=v.n-v.x;b+=dot(x,y,off?'#fff':c,c);if(off)b+=`<path d="M${x-9} ${y-9}l18 18m0-18l-18 18" stroke="${I}" stroke-width="3"/>`;}return E(pr?per*34+6:Math.min(v.n,5)*36+4,pr?76:Math.ceil(v.n/5)*36+4,b);}
+ if(v.t==='two'){let x=20;for(let i=0;i<v.a;i++){b+=dot(x,20,c);x+=30;}x+=22;for(let i=0;i<v.b;i++){b+=dot(x,20,v.ghost?'#fff':'#F0B429',v.ghost?I:'#C98E10');x+=30;}return E(Math.max(40,x-10),40,b);}
+ if(v.t==='ten'){for(let k=0;k<2;k++)for(let i=0;i<10;i++){const x=20+(i%5)*36+k*200,y=20+(i>4?36:0),n=k?v.b:v.a;b+=`<rect x="${x-18}" y="${y-18}" width="36" height="36" fill="none" stroke="#C9DAD5" stroke-width="2"/>`;if(i<n)b+=dot(x,y,k?'#F0B429':c);}return E(386,76,b);}
+ if(v.t==='array'){const g=Math.min(26,230/v.r,300/v.c);for(let r=0;r<v.r;r++)for(let k=0;k<v.c;k++)b+=`<circle cx="${g/2+k*g+2}" cy="${g/2+r*g+2}" r="${g*.36}" fill="${c}"/>`;return E(v.c*g+4,v.r*g+4,b);}
+ if(v.t==='groups'){const per=Math.min(v.n,5),w=per*22+20,h=Math.ceil(v.n/5)*22+20,cols=Math.min(v.g,3);for(let k=0;k<v.g;k++){const X=(k%cols)*(w+10)+2,Y=Math.floor(k/cols)*(h+10)+2;b+=`<rect x="${X}" y="${Y}" width="${w}" height="${h}" rx="14" fill="none" stroke="${I}" stroke-width="2.5"/>`;for(let i=0;i<v.n;i++)b+=`<circle cx="${X+21+(i%5)*22}" cy="${Y+21+Math.floor(i/5)*22}" r="8" fill="${c}"/>`;}return E(cols*(w+10),Math.ceil(v.g/cols)*(h+10),b);}
+ if(v.t==='blocks'){let x=2,H=62;const put=(n,c)=>{const h=Math.floor(n/100),t=Math.floor(n%100/10),o=n%10;for(let i=0;i<h;i++){const X=x+(i%5)*40,Y=2+Math.floor(i/5)*40;b+=`<rect x="${X}" y="${Y}" width="36" height="36" fill="${c}"/><path d="M${X+9} ${Y}v36m9-36v36m9-36v36M${X} ${Y+9}h36m-36 9h36m-36 9h36" stroke="#fff" stroke-opacity=".5"/>`;H=Math.max(H,Y+38);}if(h)x+=Math.min(h,5)*40+4;for(let i=0;i<t;i++){b+=`<rect x="${x}" y="2" width="9" height="56" rx="2" fill="${c}"/>`;x+=13;}if(t)x+=4;for(let i=0;i<o;i++)b+=`<rect x="${x+Math.floor(i/5)*13}" y="${2+(i%5)*11.5}" width="9" height="9" rx="2" fill="${c}"/>`;x+=Math.ceil(o/5)*13;};put(v.n,c);if(v.m){x+=16;put(v.m,'#C98E10');}return E(x+2,H,b);}
+ if(v.t==='line'){const W=600,n=Math.round((v.max-v.min)/v.step),X=q=>24+(q-v.min)/(v.max-v.min)*(W-48),lab=v.lab||v.step;b=`<path d="M12 62H${W-12}" stroke="${I}" stroke-width="4"/>`;for(let i=0;i<=n;i++){const q=Math.round((v.min+i*v.step)*1e6)/1e6,L=Math.abs(Math.round((q-v.min)/lab)*lab-(q-v.min))<1e-6;b+=`<path d="M${X(q)} ${L?48:54}V${L?76:70}" stroke="${I}" stroke-width="${L?4:2}"/>`;if(L)b+=`<text x="${X(q)}" y="102" text-anchor="middle" font-size="24" font-weight="700" fill="${I}">${M.fmt(q)}</text>`;}if(v.mark!==undefined)b+=`<path d="M${X(v.mark)} 46l-11-22h22z" fill="${c}"/><path d="M${X(v.mark)} 26V4" stroke="${c}" stroke-width="7"/>`;return E(W,108,b);}
+ if(v.t==='col'){const f=n=>String(n),w=Math.max(f(v.a).length,f(v.b).length),ch=(s,y)=>[...s.padStart(w)].map((d,i)=>`<text x="${60+i*34}" y="${y}" text-anchor="middle" font-size="36" font-weight="700" fill="${I}">${d}</text>`).join('');return E(60+w*34,118,ch(f(v.a),36)+ch(f(v.b),82)+`<text x="22" y="82" text-anchor="middle" font-size="36" font-weight="700" fill="${c}">${v.op}</text><path d="M8 98H${50+w*34}" stroke="${I}" stroke-width="4"/>`);}
+ return'';}
+
+/* Vyer */
+const hd=(t,b)=>`<div class="row" style="flex-wrap:nowrap"><button class="btn s" data-a="go" data-v="${b}" aria-label="Tillbaka">‹</button><h2>${t}</h2></div>`;
+const note=()=>stOK?'':'<p class="fb n">Webbläsaren sparar inte framsteg just nu. Stäng av privat surfning och försök igen.</p>';
+const GR=['Förskoleklass','1','2','3','4','5','6'];
+const V={
+start(){const l=Object.values(db.pl),f=Object.values(db.seen);
+ return`<div class="row sp"><a class="home" href="../../" aria-label="Till familjesidan">⌂</a><button class="lnk" data-a="adult">För vuxna</button></div><h1>Matteresan</h1>${note()}
+ ${l.length?`<div class="col"><h3>Vem ska resa?</h3>${l.map(p=>`<button class="pl" data-a="pick" data-id="${p.id}"><span class="av">${p.av}</span>${esc(p.name)}</button>`).join('')}</div>`:'<p>Res längs tre mattelinjer. Varje station är något nytt att kunna.</p>'}
+ ${f.length?`<div class="col"><h3>Resultat du följer</h3>${f.map(p=>`<button class="pl" data-a="seen" data-id="${p.id}"><span class="av">${p.av}</span><span>${esc(p.name)}<br><span class="soft sm">Hämtat ${new Date(p.got).toLocaleDateString('sv-SE')}</span></span></button>`).join('')}</div>`:''}
+ <button class="btn ${l.length?'':'p big'}" data-a="new">Ny resenär</button>`;},
+new(){let o=[];try{const m=JSON.parse(localStorage.getItem('mattelararen.v1'));o=Object.values(m.players).filter(q=>q.name&&!Object.values(db.pl).some(p=>p.name===q.name));}catch(e){}
+ return hd('Ny resenär','start')+`<div class="card col">${o.length?`<p class="soft">Från Matteläraren:</p><div class="seg">${o.map(q=>`<button data-a="old" data-n="${esc(q.name)}" data-e="${esc(q.avatar)}">${esc(q.avatar)} ${esc(q.name)}</button>`).join('')}</div>`:''}
+ <label for="nm"><h3>Vad heter du?</h3></label><input class="inp" id="nm" maxlength="20" autocomplete="off" value="${esc(S.nm||'')}"><h3>Välj din figur</h3><div class="avs">${AV.map(a=>`<button data-a="av" data-e="${a}" aria-pressed="${a===S.av}">${a}</button>`).join('')}</div>
+ <h3>Vilken klass går du i?</h3><div class="seg">${GR.map((g,i)=>`<button data-a="gr" data-g="${i}" aria-pressed="${S.gr===i}">${g}</button>`).join('')}</div><p id="err" role="alert"></p><button class="btn p big" data-a="create">Börja resan</button></div>`;},
+map(){const p=P();return`<div class="row sp"><div class="row"><span class="av">${p.av}</span><h2>Hej ${esc(p.name)}!</h2></div><div class="row"><button class="btn s" data-a="snd" aria-label="Ljud">${db.snd?'🔊':'🔇'}</button><button class="btn s" data-a="go" data-v="start">Byt</button></div></div>${note()}
+ ${M.AREAS.map(a=>{const A=p.ar[a.id],l=M.list(a.id),s=M.curSkill(p,a.id),d=A?M.dueReviews(p,a.id,now()).length:0;
+ return`<section class="line" style="--c:${COL[a.id]}"><h3 style="color:var(--c);font-size:1.35rem">${a.n}</h3>${A?`<div class="track" data-k="${a.id}">${l.map((z,i)=>{const r=p.s[z.id]||{},n=i===A.cur;return`<span class="st ${n?'now':r.st==='done'?(r.gold?'gold':'done'):r.st==='skip'?'done':'late'}">${n?p.av:''}</span>`;}).join('')}</div><p><strong>${s?s.n:'Hela linjen är klar!'}</strong>${d?`<br><span class="soft sm">Några uppgifter att komma ihåg väntar.</span>`:''}</p>`:'<p>Börja med några frågor, så hittar vi din station. Svara så gott du kan.</p>'}
+ <div class="row"><button class="btn p" data-a="play" data-k="${a.id}">${A?(s?'Res vidare':'Repetera'):'Hitta min station'}</button>${A&&s&&!M.wantsCheck(p,s)&&(p.s[s.id]||{}).ncd!==M.dayKey(now())?`<button class="btn" data-a="check" data-k="${a.id}">Det här kan jag redan</button>`:''}${A?`<button class="btn" data-a="klur" data-k="${a.id}">Klurigt</button>`:''}</div></section>`;}).join('')}
+ <p class="soft mid sm">${p.klur?`Klurigheter du har löst: ${p.klur}`:'Klurigt är svårare problem för den som vill tänka extra.'}</p>`;},
+play(){const t=S.t,x=S.x,q=S.q,n=S.fb,it=x&&S.it,c=COL[S.a];
+ const head=t?`<span class="soft">Fråga ${t.tot+(n?0:1)}</span><span style="flex:1"></span>`:`<div class="prog" role="img" aria-label="Uppgift ${S.res.length+1}">${S.kinds.map((k,i)=>`<i class="${S.res[i]===undefined?'':S.res[i]?'y':'n'}"></i>`).join('')}</div>`;
+ const lab=it?{rev:'Kommer du ihåg?',redo:'En gång till',klur:'Klurigt'}[it.m]||'':'';
+ const box=`<span class="box ${n&&(n.ok||n.show)?'y':''} ${q.opts?'sym':''}" id="box">${n&&(n.ok||n.show)?esc(q.opts?q.ans:M.fmt(q.ans)):esc(S.inp)||'&nbsp;'}</span>`;
+ const e=q.e?esc(q.e).replace('☐',q.opts&&!n?'<span class="box sym">&nbsp;</span>':box):q.opts?'':box;
+ const sup=!q.vis&&q.sup&&x&&(it.m==='main'&&x.sup||n&&n.show)?q.sup:n&&n.show&&q.supAns?q.supAns:null;
+ return`<div class="play col" style="--c:${c}"><div class="row" style="flex-wrap:nowrap"><button class="btn s" data-a="quit" aria-label="Avsluta">✕</button>${head}<button class="btn s" data-a="say" aria-label="Läs upp">🔊</button></div>
+ <div class="two"><div class="card task">${lab?`<span class="tag w">${lab}</span>`:''}${q.p?`<p class="pr">${esc(q.p)}</p>`:''}${vis(q.vis,`var(--${S.a})`)}${e?`<div class="ex">${e}</div>`:''}${sup?vis(sup,`var(--${S.a})`):''}</div>
+ <div class="col" aria-live="polite">${n?(n.ok?`<div class="fb y">${n.txt}</div>`:n.t?`<div class="fb y">Tack!</div>`:`<div class="fb n"><p>Rätt svar är <strong>${esc(q.opts?q.ans:M.fmt(q.ans))}</strong>.</p><p>${esc(q.help)}</p>${n.pause?'<p>Läs exemplet i lugn och ro innan du går vidare.</p>':''}</div><button class="btn p big wide" data-a="next" id="nx">Jag förstår, vidare</button>`):
+ (q.opts?`<div class="opts">${q.opts.map(o=>`<button class="opt" data-a="opt" data-o="${esc(o)}">${esc(typeof o==='number'?M.fmt(o):o)}</button>`).join('')}</div>`:
+ `<div class="keys">${[1,2,3,4,5,6,7,8,9].map(d=>`<button class="key" data-a="k" data-d="${d}">${d}</button>`).join('')}${q.k?`<button class="key" data-a="k" data-d="${q.k}" aria-label="${q.k===','?'Komma':'Minus'}">${q.k}</button>`:'<span></span>'}<button class="key" data-a="k" data-d="0">0</button><button class="key u" data-a="bs" aria-label="Sudda">⌫</button><button class="key go" data-a="ok">Svara</button></div>`)+(t?'<button class="lnk" data-a="idk">Det här har jag inte lärt mig</button>':'')}</div></div></div>`;},
+out(){const o=S.out,p=P(),s=o.sid&&M.byId[o.sid],nx=M.curSkill(p,S.a),c=COL[S.a];
+ const T={gold:['⭐','Alla rätt!',`Du klarade ”${s&&s.n}”.`],pass:['✓',`${o.score} av 10 rätt`,`Du klarade ”${s&&s.n}”. Några uppgifter kommer tillbaka senare så att du minns dem.`],'check-ok':['⭐','Det kunde du!',`”${s&&s.n}” är klar.`],'check-no':['🚉','Vi stannar till här',`Nu övar vi i lugn takt på ”${s&&s.n}”.`],stay:['🚉',`${o.score} rätt`,'Du är på väg. Nästa gång får du bilder till hjälp.'],retry:['🚉',`${o.score} rätt`,'Titta på exemplet och försök en gång till.'],back:['🚉','Vi tar en omväg',`Vi övar först på ”${nx&&nx.n}”. Sedan blir det här lättare.`],klur:['🧩',`${o.score} av 3 kluringar`,o.score?'Starkt tänkt!':'Kluringar ska vara svåra. Försök gärna igen.'],rep:['✓','Repetition klar',''],test:['🚉','Vi hittade din station',nx?`Du börjar på ”${nx.n}”.`:'']}[o.type];
+ return`<div class="card col res" style="--c:${c}"><div class="stamp ${o.type==='gold'||o.type==='check-ok'?'gold':''}">${T[0]}</div><h1>${T[1]}</h1><p class="pr">${esc(T[2])}</p>${o.slow?'<p>Du kan det här. Öva lite till så går det ännu lättare.</p>':''}${o.rev==='open'?'<p>En gammal station behöver övas igen. Vi åker dit nu.</p>':''}
+ ${o.type==='retry'&&S.eg?`<div class="fb n" style="text-align:left"><p><strong>${esc((S.eg.p||'')+' '+(S.eg.e||''))}</strong></p>${vis(S.eg.vis||S.eg.sup,`var(--${S.a})`)}<p>${esc(S.eg.help)}</p></div>`:''}
+ <button class="btn p big wide" data-a="play" data-k="${S.a}" id="nx">${o.type==='retry'?'Försök igen':nx?'Res vidare':'Repetera'}</button><button class="btn wide" data-a="go" data-v="map">Till kartan</button></div>`;},
+pin(){const set=!db.pin;return hd('För vuxna','start')+`<div class="card col"><label for="pin"><h3>${set?'Välj en PIN-kod med fyra siffror':'Skriv PIN-koden'}</h3></label><p class="soft">${set?'Den behövs för att se resultaten på den här enheten.':''}</p><input class="inp" id="pin" inputmode="numeric" maxlength="4" autocomplete="off"><p id="err" role="alert"></p><button class="btn p" data-a="pin">${set?'Spara':'Öppna'}</button>${set?'':'<details><summary>Glömt koden?</summary><p>Du kan välja en ny. Datumet visas sedan på vuxensidan, så att det syns om ett barn har gjort det.</p><button class="btn s" data-a="reset">Välj ny kod</button></details>'}</div>`;},
+adult(){const l=Object.values(db.pl);return hd('För vuxna','start')+note()+(db.reset?`<p class="fb n">PIN-koden byttes ${new Date(db.reset).toLocaleString('sv-SE',{dateStyle:'short',timeStyle:'short'})}.</p>`:'')+
+ `<div class="col">${l.map(p=>`<button class="pl" data-a="view" data-id="${p.id}"><span class="av">${p.av}</span>${esc(p.name)}</button>`).join('')||'<p class="card">Inga barn på den här enheten ännu.</p>'}</div>
+ <div class="card col"><h3>Hämta med flyttkod</h3><p class="soft">Klistra in koden från den andra enheten. Finns barnet redan här slås framstegen ihop.</p><textarea class="inp" id="imp" aria-label="Flyttkod" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea><p id="err" role="alert">${S.msg}</p><button class="btn" data-a="imp">Hämta framsteg</button></div>`;},
+view(){const p=S.shared?db.seen[S.who]:db.pl[S.who],T=S.shared?p.t:now(),sm=M.summary(p,T);let D=[],w={n:0,c:0,ms:0};for(let i=6;i>=0;i--){const t=T-i*M.DAY,d=p.days[M.dayKey(t)]||{n:0,c:0,ms:0};D.push([new Date(t).toLocaleDateString('sv-SE',{weekday:'short'}).slice(0,3),d.n]);w.n+=d.n;w.c+=d.c;w.ms+=d.ms;}const mx=Math.max(1,...D.map(d=>d[1]));
+ return hd(`${p.av} ${esc(p.name)}`,S.shared?'start':'adult')+(S.shared?`<p class="soft">Ögonblicksbild. Senast övat ${new Date(p.t).toLocaleString('sv-SE',{dateStyle:'medium',timeStyle:'short'})}. Be om en ny länk för färskare resultat.</p>`:`<div class="card col"><h3>Se på din mobil</h3><p class="soft">Skicka en länk till dig själv. Den visar resultaten som de är nu. Den som har länken kan se dem.</p><button class="btn p" data-a="share">Skicka resultatlänk</button><p id="shr" role="status">${S.msg}</p></div>`)+
+ `<div class="card col"><h3>Senaste sju dagarna</h3><div class="nums"><div><b>${w.n}</b><span class="soft sm">uppgifter</span></div><div><b>${w.n?Math.round(w.c/w.n*100)+' %':'–'}</b><span class="soft sm">rätt</span></div><div><b>${Math.round(w.ms/6e4)}</b><span class="soft sm">min räknande</span></div></div><div class="dys">${D.map(d=>`<div>${d[1]||''}<i style="height:${d[1]/mx*60}px"></i>${d[0]}</div>`).join('')}</div></div>`+
+ sm.map(a=>`<section class="card col" style="--c:${COL[a.id]}"><div class="row sp"><h2 style="color:var(--c)">${a.n}</h2>${a.on?`<span class="tag ${a.sure?'':'w'}">${a.sure?'Säker bedömning':'Osäker, få uppgifter'}</span>`:''}</div>${a.on?`<p><strong>${a.done?'Alla stationer till och med åk 6 är klara':M.lvlName(a.lvl)}</strong>${a.skill?`<br>Övar på: ${a.skill.n}`:''}</p><div><div class="lad" role="img" aria-label="${a.done?'Klar':M.lvlName(a.lvl)}">${Array(14).fill(0).map((_,i)=>`<i class="${a.done||i<a.lvl?'on':i===a.lvl?'cur':''}"></i>`).join('')}</div><div class="ladt">${['F',1,2,3,4,5,6].map(g=>`<span>${g}</span>`).join('')}</div></div><p class="soft sm">Starttestet pekade på: ${M.lvlName(a.test).toLowerCase()}. Övat ${a.cnt} uppgifter efter testet.${a.due?` Repetition väntar på ${a.due} ${a.due===1?'station':'stationer'}.`:''}</p>
+ ${a.stuck.length?`<p class="fb n">Har fastnat på ${a.stuck.map(s=>s.n).join(', ')}. Sitt gärna med och räkna några tillsammans, med föremål eller papper.</p>`:''}${a.slow.length?`<p class="fb n">Kan, men räknar långsamt: ${a.slow.map(s=>s.n).join(', ')}.</p>`:''}
+ <details><summary>Alla stationer</summary><table><tr><th>Station</th><th>Nivå</th><th>Senast</th></tr>${a.skills.map(({s,r})=>`<tr><td>${s.n}</td><td>${s.lvl<2?'F':'Åk '+Math.floor(s.lvl/2)}</td><td>${!r?'–':r.st==='skip'?'Hoppad (test)':r.st==='done'?(r.how==='koll'?'Klar 5/5':'Klar '+(r.r.length?r.r[r.r.length-1][1]+'/10':'')):r.r.length?'Övar '+r.r[r.r.length-1][1]+'/10':r.nc?'Övar':'–'}</td></tr>`).join('')}</table></details>`:'<p class="soft">Inte påbörjat.</p>'}</section>`).join('')+
+ `<p class="soft sm">Nivåerna är appens uppskattning. Kursplanen anger innehåll för åk 1–3 och 4–6, inte per årskurs, så fördelningen är vår egen. Det är inte skolans bedömning.</p>`+
+ (S.shared?'<button class="btn s" data-a="unf">Sluta följa på den här enheten</button>':`<div class="card col"><h3>Börja senast på</h3><p class="soft">Även om testet visar en högre nivå går barnet igenom allt från den här årskursen. Det barnet redan kan går fort: fem rätt räcker per station.</p><div class="seg">${GR.map((g,i)=>`<button data-a="from" data-g="${i}" aria-pressed="${p.from===i}">${i?'Åk '+g:g}</button>`).join('')}<button data-a="from" data-g="99" aria-pressed="${p.from===99}">Testet avgör</button></div></div>
+ <div class="card col"><h3>Flyttkod och säkerhetskopia</h3><p class="soft">För byte av padda, eller för att spara en kopia i till exempel Anteckningar.</p><button class="btn" data-a="code">Visa flyttkod</button>${S.code?`<textarea class="inp" id="cd" readonly aria-label="Flyttkod">${S.code}</textarea><button class="btn s" data-a="copy">Kopiera</button>`:''}</div>
+ <button class="btn s" data-a="rm">${S.del?'Tryck igen för att ta bort allt för '+esc(p.name):'Ta bort barnet från enheten'}</button>`);}
+};
+function draw(){app.innerHTML=V[S.v]();document.querySelectorAll('.track').forEach(t=>{const n=t.querySelector('.now');if(n)t.scrollLeft=n.offsetLeft-t.offsetLeft-t.clientWidth/2+22;else t.scrollLeft=1e5;});const n=$('nx');if(n)n.focus({preventScroll:true});}
+function go(v){hush();S.v=v;S.msg='';S.code='';S.del=0;draw();scrollTo(0,0);}
+function show(){S.inp='';S.fb=null;S.v='play';S.t0=now();draw();if(M.byId[S.q.id]?M.byId[S.q.id].lvl<4:S.q.klur&&P().grade<2)say(M.speech(S.q));}
+function begin(a,mode){const p=P();S.a=a;S.eg=null;S.fb=null;if(!p.ar[a]){S.x=null;S.t=M.newTest(a,p.grade);S.q=M.testQ(S.t);return show();}
+ const s=M.curSkill(p,a);S.t=null;mode=mode||(!s?'rep':M.wantsCheck(p,s)?'check':'round');S.x=M.start(p,a,mode,now());S.res=[];S.sid=S.x.id;sync();show();}
+function sync(){S.q=S.x.q;S.it=S.x.items[S.x.pos];S.kinds=S.x.items;}
+function submit(v){if(S.fb)return;const p=P(),ms=now()-S.t0;
+ if(S.t){const ok=v!==null&&M.check(S.q,v);S.end=M.testAnswer(S.t,ok);S.fb={ok:false,t:1};tone([660]);draw();clearTimeout(S.tm);S.tm=setTimeout(next,450);return;}
+ const r=M.answer(p,S.x,v,ms,now());S.res.push(r.ok);S.end=r.end;if(r.main==='main'&&!r.ok)S.eg=S.q;save();
+ S.fb=r.ok?{ok:true,txt:['Rätt!','Snyggt!','Precis!','Ja!'][S.res.length%4]}:{ok:false,show:1,pause:r.pause};
+ if(r.ok)tone([523,784]);else tone([330]);draw();
+ if(r.ok){clearTimeout(S.tm);S.tm=setTimeout(next,850);}else if(M.byId[S.q.id]&&M.byId[S.q.id].lvl<4)say('Rätt svar är '+M.speech({e:M.fmt(S.q.ans+0||0)===M.fmt(S.q.ans)?M.fmt(S.q.ans):String(S.q.ans)})+'. '+M.speech({p:S.q.help}));}
+function next(){if(S.v!=='play'||!S.fb)return;clearTimeout(S.tm);const p=P();
+ if(S.t){if(S.end){M.finishTest(p,S.t,now());save();S.t=null;S.out={type:'test'};S.v='out';tone([523,659,784]);draw();return;}S.q=M.testQ(S.t);return show();}
+ if(S.end){S.out=M.finish(p,S.x,now());S.out.sid=S.sid;save();S.v='out';if(/gold|pass|check-ok/.test(S.out.type))tone([523,659,784,1047]);draw();scrollTo(0,0);return;}
+ sync();show();}
+async function copy(t){try{await navigator.clipboard.writeText(t);return true;}catch(e){return false;}}
+const err=t=>{const e=$('err');if(e)e.textContent=t;};
+const A={
+go:e=>{if(e.dataset.v==='start'){S.adult=false;S.shared=false;}go(e.dataset.v);},
+pick:e=>{S.me=e.dataset.id;go('map');},new:()=>{S.nm='';S.gr=null;go('new');},
+old:e=>{S.nm=e.dataset.n;if(AV.includes(e.dataset.e))S.av=e.dataset.e;draw();},
+av:e=>{S.nm=$('nm').value;S.av=e.dataset.e;draw();},gr:e=>{S.nm=$('nm').value;S.gr=+e.dataset.g;draw();},
+create:()=>{const n=$('nm').value.trim();if(!n)return err('Skriv ditt namn först.');if(S.gr===null){S.nm=n;return err('Välj vilken klass du går i.');}const p=M.newPlayer(n,S.av,S.gr,now());db.pl[p.id]=p;save();S.me=p.id;go('map');},
+play:e=>begin(e.dataset.k),check:e=>{const p=P(),s=M.curSkill(p,e.dataset.k);(p.s[s.id]=p.s[s.id]||{st:'open',n:0,c:0,ms:0,r:[],t:0}).ncd=M.dayKey(now());begin(e.dataset.k,'check');},klur:e=>begin(e.dataset.k,'klur'),
+quit:()=>{clearTimeout(S.tm);save();go('map');},say:()=>{const o=db.snd;db.snd=true;say(M.speech(S.q));db.snd=o;},snd:()=>{db.snd=!db.snd;save();if(!db.snd)hush();draw();},
+k:e=>key(e.dataset.d),bs:()=>{S.inp=S.inp.slice(0,-1);$('box').innerHTML=esc(S.inp)||'&nbsp;';},ok:()=>{if(isNaN(M.parse(S.inp)))return;submit(S.inp);},opt:e=>submit(e.dataset.o),idk:()=>submit(null),next,
+adult:()=>go(S.adult?'adult':'pin'),
+pin:()=>{const v=$('pin').value;if(!db.pin){if(!/^\d{4}$/.test(v))return err('Koden ska ha fyra siffror.');db.pin=v;save();}else if(v!==db.pin)return err('Fel kod. Försök igen.');S.adult=true;go('adult');},
+reset:()=>{db.pin='';db.reset=now();save();go('pin');},
+view:e=>{S.who=e.dataset.id;S.shared=false;go('view');},seen:e=>{S.who=e.dataset.id;S.shared=true;go('view');},
+from:e=>{M.setFrom(db.pl[S.who],+e.dataset.g,now());save();const y=scrollY;draw();scrollTo(0,y);},
+share:async()=>{const p=db.pl[S.who],u=location.href.split('#')[0]+'#r='+await pack(p);
+ if(navigator.share){try{await navigator.share({title:'Matteresan',text:'Matteresan: '+p.name,url:u});return;}catch(e){if(e.name==='AbortError')return;}}
+ $('shr').textContent=await copy(u)?'Länken är kopierad. Klistra in den i ett meddelande till dig själv.':'Det gick inte att dela härifrån. Använd flyttkoden längre ner.';},
+code:async()=>{S.code=await pack(db.pl[S.who]);const y=scrollY;draw();scrollTo(0,y);},copy:async e=>{if(await copy(S.code))e.textContent='Kopierad';else{$('cd').focus();$('cd').select();e.textContent='Markerad, välj Kopiera';}},
+imp:async()=>{try{const p=await unpack($('imp').value);clean(p);const o=db.pl[p.id];db.pl[p.id]=o?M.merge(o,p):p;save();S.msg=esc(p.name)+(o?' är uppdaterad.':' är tillagd.');draw();}catch(e){err('Koden gick inte att läsa. Kontrollera att hela koden kom med.');}},
+rm:()=>{if(!S.del){S.del=1;const y=scrollY;draw();scrollTo(0,y);return;}delete db.pl[S.who];save();go('adult');},unf:()=>{delete db.seen[S.who];save();S.shared=false;go('start');}
+};
+// En kod kan komma utifrån: tillåt bara kända figurer och rena tal.
+function clean(p){p.name=p.name.slice(0,20);if(!AV.includes(p.av))p.av=AV[0];p.klur=+p.klur||0;p.t=+p.t||0;p.grade=Math.min(6,Math.max(0,+p.grade||0));p.from=+p.from===99?99:Math.min(6,Math.max(0,+p.from||0));
+ for(const k in p.s){const r=p.s[k];r.r=r.r.filter(Array.isArray).map(z=>[+z[0]||0,+z[1]||0]);['n','c','ms','t','next','stuck','nc','sup','gold','slow','retry'].forEach(f=>{if(f in r)r[f]=+r[f]||0;});r.rep=Array.isArray(r.rep)?r.rep.map(Number).filter(z=>z>0):[];if(!['open','done','skip'].includes(r.st))r.st='open';}
+ for(const k in p.ar){const a=p.ar[k];a.test=Number.isFinite(+a.test)?+a.test:-1;a.t=+a.t||0;a.cur=Math.max(0,a.cur);}
+ const d={};for(const k in p.days)if(/^\d{4}-\d\d-\d\d$/.test(k))d[k]={n:+p.days[k].n||0,c:+p.days[k].c||0,ms:+p.days[k].ms||0};p.days=d;}
+function key(d){if(S.fb||S.q.opts)return;if(d===','&&(S.inp.includes(',')||!S.inp))return;if(d==='−'&&S.inp)return;if(S.inp.length>=8)return;S.inp+=d;$('box').textContent=S.inp;}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&A[b.dataset.a])A[b.dataset.a](b);});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='pin'||e.target.id==='nm')){e.preventDefault();return A[e.target.id==='pin'?'pin':'create']();}
+ if(S.v!=='play'||S.fb||e.metaKey||e.ctrlKey)return;const k=e.key;if(/^\d$/.test(k))key(k);else if(S.q.k===','&&/[,.]/.test(k))key(',');else if(S.q.k==='−'&&k==='-')key('−');else if(k==='Backspace')A.bs();else if(k==='Enter'&&!S.q.opts){e.preventDefault();A.ok();}});
+/* Resultatlänk: allt ligger efter # och skickas aldrig till någon server. */
+async function link(){if(!location.hash.startsWith('#r='))return;const h=location.hash;try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+ try{const p=await unpack(h);clean(p);const o=db.seen[p.id];if(!o||p.t>=o.t){p.got=now();db.seen[p.id]=p;save();}S.who=p.id;S.shared=true;go('view');}catch(e){S.v='start';draw();app.insertAdjacentHTML('beforeend','<p class="fb n">Länken gick inte att läsa. Den kan ha kortats av i meddelandet. Be om en ny.</p>');}}
+addEventListener('hashchange',link);draw();link();
+</script>
+</body>
+</html>

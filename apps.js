@@ -65,5 +65,14 @@ window.APPAR = [
     taggar: ["matte", "plus", "minus", "gånger", "delat"],
     ikon: "🧮",
     beskrivning: "Öva plus, minus, gånger och delat och samla medaljer."
+  },
+  {
+    namn: "Matteresan",
+    adress: "larospel/matteresan/",
+    kategori: "Lärospel",
+    for: ["barn", "vuxen"],
+    taggar: ["matte", "förskoleklass till åk 6", "tal", "räknesätt"],
+    ikon: "🚉",
+    beskrivning: "Res längs mattelinjerna i din egen takt, från förskoleklass till åk 6."
   }
 ];

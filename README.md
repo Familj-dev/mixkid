@@ -10,3 +10,4 @@ Familjens samling av spel och lärospel. Publiceras gratis med GitHub Pages.
 - `spel/bollfangaren/` – Bollfångaren (i stil med JezzBall)
 - `spel/prickar/` – Prickar (koppla ihop färgerna, 120 banor från 5×5 till 10×10)
 - `spel/kullabyrint/` – Kullabyrinten (luta plattan, 50 banor; tangenter eller finger som reserv)
+- `larospel/matteresan/` – Matteresan (anpassad matte F–6; `motor.js` har färdigheter och regler, id får inte ändras)

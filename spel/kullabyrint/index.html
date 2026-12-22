@@ -94,7 +94,7 @@ h1{margin:0;font-size:24px;flex:1;min-width:0}
     <h1>Kullabyrinten</h1>
     <button type="button" id="ljud"></button>
   </header>
-  <p class="intro">Luta plattan så att kulan rullar till målflaggan. Akta hålen!</p>
+  <p class="intro">Luta plattan så att kulan rullar ner i hålet med grön ring. Akta de andra hålen!</p>
   <button class="stor" id="fortsatt" type="button"></button>
   <div id="packar"></div>
 </main>
@@ -196,7 +196,7 @@ h1{margin:0;font-size:24px;flex:1;min-width:0}
 ];
   /* Fysik i rutenhetar: en ruta är 1 bred. Samma kod används när banorna provspelas automatiskt. */
   const F = {
-    KULA:.2, VAGG:.07, HAL:.23, FALL:.17, MAL:.24, G:26, BROMS:.9, STUDS:.28, DT:1/240, MAXLUT:.35,
+    KULA:.2, VAGG:.07, HAL:.23, FALL:.17, MAL:.2, G:26, BROMS:.9, STUDS:.28, DT:1/240, MAXLUT:.35,
     // Bygger väggsegment av banans rutor. Varje ruta har en siffra: 1 = vägg till höger, 2 = vägg nedåt, 3 = båda
     vaggar(b){
       const v = [[0,0,b.w,0],[0,0,0,b.h],[b.w,0,b.w,b.h],[0,b.h,b.w,b.h]];
@@ -433,7 +433,7 @@ h1{margin:0;font-size:24px;flex:1;min-width:0}
     if (sista){ fig = '👑'; rubrik = 'Du är labyrintmästare!'; }
     $('bFig').textContent = fig; $('bRubrik').textContent = rubrik; $('bText').textContent = text; $('nasta').hidden = sista;
     konfetti();
-    setTimeout(() => { if (lage === 'klar' && bana === i){ $('berom').hidden = false; (sista ? $('tillBanor') : $('nasta')).focus({ preventScroll:true }); } }, 700);
+    setTimeout(() => { if (lage === 'klar' && bana === i){ $('berom').hidden = false; (sista ? $('tillBanor') : $('nasta')).focus({ preventScroll:true }); } }, 500);
   }
 
   const kf = $('konfetti'); let kfId = 0;
@@ -453,12 +453,18 @@ h1{margin:0;font-size:24px;flex:1;min-width:0}
     })(t0);
   }
 
+  function trilla(h, mal){
+    ramla = { t:0, x:kula.x, y:kula.y, vx:kula.vx, vy:kula.vy, h, mal }; rullLjud(0);
+    if (mal){ ton(300, 150, .16, .25); ton(170, 110, .14, .3, 'triangle', .3); }   // rullar över kanten och landar mjukt
+    else { ton(420, 70, .5, .25); ton(95, 60, .14, .3, 'triangle', .45); }
+  }
   function uppdatera(dt){
     const l = lutning(dt), bx = l[0] / F.MAXLUT * 15, by = l[1] / F.MAXLUT * 15;
     $('bubbla').style.transform = 'translate(' + -bx + 'px,' + -by + 'px)';   // bubblan går uppåt, som i ett vattenpass
     if (ramla){
       ramla.t += dt; rullLjud(0);
-      if (ramla.t > .75){ ramla = null; kula = { x:punkt[0], y:punkt[1], vx:0, vy:0 }; vila = .5; }
+      if (ramla.mal){ if (ramla.t > .65) klarat(); return; }
+      if (ramla.t > .85){ ramla = null; kula = { x:punkt[0], y:punkt[1], vx:0, vy:0 }; vila = .5; }
       tid += dt; $('tid').textContent = sek(tid); return;
     }
     if (vila > 0){ vila -= dt; return; }
@@ -467,8 +473,8 @@ h1{margin:0;font-size:24px;flex:1;min-width:0}
     while (rest >= F.DT){
       rest -= F.DT; tid += F.DT; stot = Math.max(stot, F.steg(kula, lx, ly, vaggar));
       const h = F.hal(kula, B.o);
-      if (h >= 0){ ramla = { t:0, x:kula.x, y:kula.y, h:B.o[h] }; fall++; ton(420, 70, .45, .25); break; }
-      if (Math.hypot(B.g[0] + .5 - kula.x, B.g[1] + .5 - kula.y) < F.MAL){ $('tid').textContent = sek(tid); return klarat(); }
+      if (h >= 0){ trilla(B.o[h], false); fall++; break; }
+      if (Math.hypot(B.g[0] + .5 - kula.x, B.g[1] + .5 - kula.y) < F.MAL){ trilla([B.g[0] + .5, B.g[1] + .5], true); break; }
       B.k.forEach((c, i) => {
         if (!tagna.includes(i) && Math.hypot(c[0] + .5 - kula.x, c[1] + .5 - kula.y) < .42){ tagna.push(i); punkt = [c[0] + .5, c[1] + .5]; ton(700, 700, .12, .12, 'triangle'); ton(1050, 1050, .2, .12, 'triangle', .1); }
       });
@@ -504,6 +510,13 @@ h1{margin:0;font-size:24px;flex:1;min-width:0}
     }
     c.restore();
   }
+  function ritaHal(c, x, y, kantfarg){
+    const r = F.HAL * S;
+    c.fillStyle = kantfarg; c.beginPath(); c.arc(x, y, r * 1.06, 0, 7); c.fill();
+    const gr = c.createRadialGradient(x + r * .25, y + r * .35, r * .1, x, y, r); gr.addColorStop(0, '#2b1709'); gr.addColorStop(1, '#0a0502');
+    c.fillStyle = gr; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+    c.strokeStyle = '#ffe2b088'; c.lineWidth = Math.max(1, S * .025); c.beginPath(); c.arc(x, y, r * 1.02, .3, 2.3); c.stroke();
+  }
   function bakgrund(W, H){
     bak = document.createElement('canvas'); bak.width = plan.width; bak.height = plan.height;
     const c = bak.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -514,18 +527,11 @@ h1{margin:0;font-size:24px;flex:1;min-width:0}
     let [x, y] = P(B.s[0] + .5, B.s[1] + .5);
     c.strokeStyle = '#6b3514aa'; c.lineWidth = S * .05; c.setLineDash([S * .1, S * .08]); c.beginPath(); c.arc(x, y, S * .3, 0, 7); c.stroke(); c.setLineDash([]);
     [x, y] = P(B.g[0] + .5, B.g[1] + .5);
-    c.fillStyle = '#2fa84f'; c.beginPath(); c.arc(x, y, S * .34, 0, 7); c.fill();
-    c.strokeStyle = '#fff'; c.lineWidth = S * .045; c.beginPath(); c.arc(x, y, S * .26, 0, 7); c.stroke();
-    c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineWidth = S * .05; c.beginPath(); c.moveTo(x - S * .08, y + S * .15); c.lineTo(x - S * .08, y - S * .17); c.stroke();
-    c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x - S * .08, y - S * .18); c.lineTo(x + S * .16, y - S * .08); c.lineTo(x - S * .08, y + S * .02); c.fill();
-    // hål
-    B.o.forEach(h => {
-      const [hx, hy] = P(h[0], h[1]), r = F.HAL * S;
-      c.fillStyle = '#8a5526'; c.beginPath(); c.arc(hx, hy, r * 1.06, 0, 7); c.fill();
-      const gr = c.createRadialGradient(hx + r * .25, hy + r * .35, r * .1, hx, hy, r); gr.addColorStop(0, '#2b1709'); gr.addColorStop(1, '#0a0502');
-      c.fillStyle = gr; c.beginPath(); c.arc(hx, hy, r, 0, 7); c.fill();
-      c.strokeStyle = '#ffe2b088'; c.lineWidth = Math.max(1, S * .025); c.beginPath(); c.arc(hx, hy, r * 1.02, .3, 2.3); c.stroke();
-    });
+    c.fillStyle = 'rgba(60,25,5,.25)'; c.beginPath(); c.arc(x + S * .02, y + S * .03, S * .36, 0, 7); c.fill();
+    c.fillStyle = '#1d8a3c'; c.beginPath(); c.arc(x, y, S * .36, 0, 7); c.fill();
+    c.fillStyle = '#35c45d'; c.beginPath(); c.arc(x, y, S * .34, 0, 7); c.fill();
+    ritaHal(c, x, y, '#14692c');
+    B.o.forEach(h => { const [hx, hy] = P(h[0], h[1]); ritaHal(c, hx, hy, '#8a5526'); });
     // väggar: skugga, sida, ovansida
     const drag = (f, b, dx, dy) => { c.strokeStyle = f; c.lineWidth = b; c.lineCap = 'round'; c.beginPath(); vaggar.slice(4).forEach(v => { const [a1, a2] = P(v[0], v[1]), [b1, b2] = P(v[2], v[3]); c.moveTo(a1 + dx, a2 + dy); c.lineTo(b1 + dx, b2 + dy); }); c.stroke(); };
     const t = F.VAGG * 2 * S;
@@ -535,6 +541,32 @@ h1{margin:0;font-size:24px;flex:1;min-width:0}
     c.strokeStyle = 'rgba(40,15,0,.55)'; c.lineWidth = F.VAGG * S * 2; c.strokeRect(kant, kant, W - 2 * kant, H - 2 * kant);
     c.strokeStyle = 'rgba(255,215,160,.25)'; c.lineWidth = 1.5; c.strokeRect(kant * .35, kant * .35, W - kant * .7, H - kant * .7);
   }
+  function ritaKula(x, y, r, morker){
+    const gr = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .08, x, y, r);
+    gr.addColorStop(0, '#fff'); gr.addColorStop(.25, '#dfe6ee'); gr.addColorStop(.7, '#8793a3'); gr.addColorStop(1, '#3d4653');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    if (morker > 0){ ctx.fillStyle = 'rgba(12,6,2,' + Math.min(1, morker) + ')'; ctx.beginPath(); ctx.arc(x, y, r * 1.04, 0, 7); ctx.fill(); }
+  }
+  // Fallet: först tippar kulan över kanten, sedan sjunker den. Då klipps den av hålets kant, krymper och försvinner i mörkret.
+  const TIPP = .13, SJUNK = .42;
+  function ritaFall(){
+    const { t, h } = ramla, [hx, hy] = P(h[0], h[1]), R = F.HAL * S, a = Math.min(1, t / TIPP), d = Math.max(0, Math.min(1, (t - TIPP) / SJUNK));
+    if (d >= 1) return;
+    // Farten in i hålet bär kulan vidare mot bortre kanten, där den studsar tillbaka lite
+    const v = Math.hypot(ramla.vx, ramla.vy) || 1, ut = Math.min(1, v / 3) * .07 * Math.sin(Math.min(1, t / (TIPP + SJUNK * .7)) * Math.PI);
+    const e = a * a * (3 - 2 * a), kx = ramla.x + (h[0] - ramla.x) * e + ramla.vx / v * ut * e, ky = ramla.y + (h[1] - ramla.y) * e + ramla.vy / v * ut * e;
+    const [x, y] = P(kx, ky), r = F.KULA * S * (1 - .06 * a - .5 * d * d);
+    ctx.save();
+    if (d > 0){ ctx.beginPath(); ctx.arc(hx, hy, R, 0, 7); ctx.clip(); }
+    ctx.globalAlpha = 1 - Math.max(0, d - .7) / .3;
+    ritaKula(x, y + d * d * R * .25, r, .12 * a + d * d * 1.05);
+    ctx.globalAlpha = 1;
+    if (d > 0){   // hålets kant kastar skugga ner över kulan
+      const g = ctx.createRadialGradient(hx + R * .2, hy + R * .28, R * .45, hx, hy, R); g.addColorStop(0, 'rgba(10,5,2,0)'); g.addColorStop(1, 'rgba(10,5,2,' + Math.min(.9, d * 1.8) + ')');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(hx, hy, R, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
   function rita(){
     if (bana < 0 || !bak) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, plan.width, plan.height); ctx.drawImage(bak, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -543,13 +575,11 @@ h1{margin:0;font-size:24px;flex:1;min-width:0}
       ctx.fillStyle = ja ? '#3d7dff' : '#3d7dff40'; ctx.strokeStyle = '#2458c9'; ctx.lineWidth = S * .05; ctx.beginPath(); ctx.arc(x, y, S * .24, 0, 7); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = ja ? '#fff' : '#2458c9'; ctx.lineCap = ctx.lineJoin = 'round'; ctx.lineWidth = S * .06; ctx.beginPath(); ctx.moveTo(x - S * .1, y); ctx.lineTo(x - S * .02, y + S * .08); ctx.lineTo(x + S * .11, y - S * .07); ctx.stroke();
     });
-    let bx = kula.x, by = kula.y, r = F.KULA, a = 1;
-    if (ramla){ const f = Math.min(1, ramla.t / .35); bx = ramla.x + (ramla.h[0] - ramla.x) * f; by = ramla.y + (ramla.h[1] - ramla.y) * f; r *= 1 - .55 * f; a = Math.max(0, 1 - Math.max(0, ramla.t - .2) * 5); }
-    const [x, y] = P(bx, by); r *= S; ctx.globalAlpha = a;
-    if (!ramla){ ctx.fillStyle = 'rgba(50,20,0,.35)'; ctx.beginPath(); ctx.ellipse(x + r * .28, y + r * .38, r, r * .95, 0, 0, 7); ctx.fill(); }
-    const gr = ctx.createRadialGradient(x - r * .35, y - r * .4, r * .08, x, y, r);
-    gr.addColorStop(0, '#fff'); gr.addColorStop(.25, '#dfe6ee'); gr.addColorStop(.7, '#8793a3'); gr.addColorStop(1, '#3d4653');
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    if (ramla) ritaFall(); else {
+      const [x, y] = P(kula.x, kula.y), r = F.KULA * S;
+      ctx.fillStyle = 'rgba(50,20,0,.35)'; ctx.beginPath(); ctx.ellipse(x + r * .28, y + r * .38, r, r * .95, 0, 0, 7); ctx.fill();
+      ritaKula(x, y, r, 0);
+    }
     if (spak){
       const l = Math.hypot(spak.dx, spak.dy) || 1, m = Math.min(l, 70) / l, q = plan.getBoundingClientRect(), sx = spak.x - q.left, sy = spak.y - q.top;
       ctx.fillStyle = 'rgba(27,31,59,.25)'; ctx.beginPath(); ctx.arc(sx, sy, 70, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(sx + spak.dx * m, sy + spak.dy * m, 24, 0, 7); ctx.fill();

@@ -262,12 +262,13 @@ h1{margin:0;font-size:24px;flex:1;min-width:0}
 
   /* ---------- sparat läge ---------- */
   const NYCKEL = 'prickar-v1';
-  let sparat = { klara:0, vagar:{}, siffror:false };   // klara = antal avklarade banor i rad
+  let sparat = { klara:0, vagar:{}, tips:{}, siffror:false };   // klara = antal avklarade banor i rad
   try {
     const s = JSON.parse(localStorage.getItem(NYCKEL) || 'null');
     if (s && typeof s === 'object') {
       sparat.klara = Math.max(0, Math.min(BANOR.length, s.klara | 0));
       if (s.vagar && typeof s.vagar === 'object') sparat.vagar = s.vagar;
+      if (s.tips && typeof s.tips === 'object') sparat.tips = s.tips;
       sparat.siffror = !!s.siffror;
     }
   } catch(e){}
@@ -338,6 +339,15 @@ h1{margin:0;font-size:24px;flex:1;min-width:0}
     storlek(); info();
   }
 
+  const MAX_TIPS = 3;
+  const tipsade = () => Array.isArray(sparat.tips[bana]) ? sparat.tips[bana] : [];
+  const ratt = k => { const v = vagar[k].join(), l = losning[k]; return v === l.join() || v === l.slice().reverse().join(); };
+  // Vilket par nästa tips gäller, eller -1 om inga tips finns kvar
+  function nastaTips(){
+    const fatt = tipsade(), igen = losning.findIndex((_, i) => fatt.includes(i) && !ratt(i));
+    return igen >= 0 ? igen : fatt.length >= MAX_TIPS ? -1 : losning.findIndex((_, i) => !ratt(i));
+  }
+
   function info(){
     const par = losning.filter((_, k) => kopplad(k)).length;
     const fyllda = new Set([].concat(...vagar)).size;
@@ -345,6 +355,8 @@ h1{margin:0;font-size:24px;flex:1;min-width:0}
     $('fyllt').textContent = 'Fyllt: ' + Math.floor(100 * fyllda / (N * N)) + ' %';
     $('stapel').style.transform = 'scaleX(' + fyllda / (N * N) + ')';
     $('angra').disabled = !historik.length; $('angra').style.opacity = historik.length ? 1 : .45;
+    $('tips').textContent = 'Tips (' + Math.max(0, MAX_TIPS - tipsade().length) + ')';
+    $('tips').disabled = nastaTips() < 0; $('tips').style.opacity = $('tips').disabled ? .45 : 1;
     return par === losning.length && fyllda === N * N;
   }
 
@@ -434,13 +446,14 @@ h1{margin:0;font-size:24px;flex:1;min-width:0}
     if (last || drag || !vagar.some(v => v.length)) return;
     historik.push(kopia(vagar)); vagar = losning.map(() => []); efter();
   });
+  // Högst MAX_TIPS olika par per bana. Ett par man redan fått tips om visas igen utan att kosta något.
   $('tips').addEventListener('click', () => {
     if (last || drag) return;
-    // Ritar rätt väg för ett par som ännu inte ligger rätt
-    const ratt = k => { const v = vagar[k].join(), l = losning[k]; return v === l.join() || v === l.slice().reverse().join(); };
-    const k = losning.findIndex((_, i) => !ratt(i)); if (k < 0) return;
+    const k = nastaTips(); if (k < 0) return;
+    const fatt = tipsade();
+    if (!fatt.includes(k)) sparat.tips[bana] = fatt.concat(k);
     const bas = kopia(vagar); historik.push(bas);
-    vagar[k] = losning[k].slice(); kapa(k, bas); efter();
+    vagar[k] = losning[k].slice(); kapa(k, bas); spara(); efter();
   });
   function siffror(){ $('siffror').setAttribute('aria-pressed', sparat.siffror); $('siffror').style.background = sparat.siffror ? 'var(--accent)' : ''; $('siffror').style.color = sparat.siffror ? '#2b1300' : ''; }
   $('siffror').addEventListener('click', () => { sparat.siffror = !sparat.siffror; spara(); siffror(); rita(); });
@@ -454,7 +467,7 @@ h1{margin:0;font-size:24px;flex:1;min-width:0}
     last = true;
     const i = bana, nyKlar = i === sparat.klara;
     if (nyKlar) sparat.klara = i + 1;
-    delete sparat.vagar[i]; spara();
+    delete sparat.vagar[i]; delete sparat.tips[i]; spara();
     let b; do { b = Math.floor(Math.random() * BEROM.length); } while (b === forra); forra = b;
     let [fig, rubrik] = BEROM[b];
     const sista = i === BANOR.length - 1, packSlut = !sista && BANOR[i + 1].n !== N;
